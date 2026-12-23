@@ -16,4 +16,8 @@ export const GAMES: readonly GameEntry[] = [
   { id: "bigtwo", name: "bigTwo", about: "bigTwoAbout", art: "AS KS QS JS TS", load: () => import("./bigtwo/BigTwo") },
   { id: "doudizhu", name: "doudizhu", about: "doudizhuAbout", art: "3S 3H RJ BJ 3C 3D", load: () => import("./doudizhu/DouDizhu") },
   { id: "thirteen", name: "thirteen", about: "thirteenAbout", art: "QS QH AD AC AH", load: () => import("./thirteen/Thirteen") },
+  { id: "samgong", name: "samgong", about: "samgongAbout", art: "JH QS KD", load: () => import("./samgong/SamGong") },
+  { id: "blackjack", name: "blackjack", about: "blackjackAbout", art: "AS JH", load: () => import("./blackjack/Blackjack") },
+  { id: "holdem", name: "holdem", about: "holdemAbout", art: "AH AS", load: () => import("./holdem/Holdem") },
+  { id: "niuniu", name: "niuniu", about: "niuniuAbout", art: "TS QD KC 4H 6S", load: () => import("./niuniu/NiuNiu") },
 ];

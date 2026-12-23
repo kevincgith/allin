@@ -18,6 +18,7 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
   private shown: View;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running = false;
+  private rushed = false;
   private listeners = new Set<(events: Event[], view: View) => void>();
   private readonly o: Options<Settings, State, Move, Event, View>;
 
@@ -52,8 +53,15 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
 
   nextHand(): void {
     if (this.o.rules.toAct(this.state) !== null) return;
+    this.rushed = false;
     const { state, events } = this.o.rules.next(this.state, this.o.random);
     this.changed(state, events);
+  }
+
+  // The rest of this hand without the waits, once you've no part in it.
+  hurry(): void {
+    this.rushed = true;
+    this.wait([]);
   }
 
   private take(seat: number, move: Move): void {
@@ -79,6 +87,6 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
     this.timer = setTimeout(async () => {
       const move = await thought;
       if (this.state === state && this.running) this.take(seat, move);
-    }, this.o.pause(events));
+    }, this.rushed ? 0 : this.o.pause(events));
   }
 }

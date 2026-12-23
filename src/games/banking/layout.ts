@@ -1,0 +1,57 @@
+import type { Card } from "@allin/shared/cards/card";
+import type { View } from "@allin/shared/games/banking/game";
+import { CARD_RATIO, type PlacedCard, type Spot } from "../../table/place";
+
+// How far things have been turned up once the last card is out.
+export const OPEN = { none: 0, mine: 1, players: 2, banker: 3, paid: 4 } as const;
+
+// `n` cards side by side, with a gap after the third where a bull shows.
+const spread = (n: number, middle: number, step: number, gap: number): number[] =>
+  Array.from({ length: n }, (_, i) => middle + (i - (n - 1) / 2) * step + (gap ? (i < 3 ? -gap * 0.4 : gap * 0.6) : 0));
+
+// Everyone else across the top with their cards; yours large by your thumb.
+// `show` puts a hand in the order it reads best, and says if it has a gap.
+export function layoutTable(v: View, size: number, W: number, H: number, open: number, show: (cards: readonly Card[]) => { cards: Card[]; gap: boolean }) {
+  const me = v.seat ?? 0;
+  const low = H < 480;
+  const wide = Math.min(W / 3, 210);
+  const small = Math.min(size === 5 ? wide * 0.33 : wide * 0.37, low ? 40 : 60, H * 0.075);
+  const top = low ? 40 : H < 720 ? 84 : 92;
+  const seats = [0, 1, 2, 3].map((s) => {
+    const i = [0, 2, 1, 0][(s - me + 4) % 4]!; // on your right, across, on your left
+    return s === me ? { x: W / 2, y: H * 0.7 } : { x: W / 2 + (i - 1) * wide, y: top };
+  });
+  const theirs = top + 58 + (small * CARD_RATIO) / 2;
+  const under = theirs + (small * CARD_RATIO) / 2; // the foot of their cards
+
+  const controls = H - 8;
+  const floor = controls - 106;
+  const room = floor - under - (low ? 48 : 96);
+  const mineW = Math.min((W - 28) / (size === 5 ? 5.35 : 3.2), room / CARD_RATIO, size === 5 ? 92 : 128);
+  const high = mineW * CARD_RATIO;
+  const mineY = low ? floor - high / 2 - 2 : Math.min(floor - high / 2 - 16, under + 96 + (floor - under - 96) / 2);
+  const over = v.phase === "over";
+  const middle: Spot = { x: W / 2, y: (under + mineY - high / 2) / 2, w: small, angle: 0 };
+
+  const cards: PlacedCard[] = [];
+  const held = over ? size : v.settings.bidding ? size - 1 : 0;
+  // Yours, in the order they came till all are up.
+  const best = over && open >= OPEN.mine ? show(v.cards) : { cards: v.cards, gap: false };
+  const mine = spread(size, W / 2, mineW * 1.05, best.gap ? mineW * 0.2 : 0);
+  for (let i = 0; i < held; i++) {
+    const c = v.cards[i]!;
+    const at = best.cards.indexOf(c);
+    cards.push({ id: `m${i}`, card: over && i === size - 1 && open < OPEN.mine ? null : c, x: mine[at]!, y: mineY, w: mineW, angle: 0, z: 200 + at, turns: true, from: middle, delay: i * 90 });
+  }
+  for (let s = 0; s < 4; s++) {
+    if (s === me) continue;
+    const up = v.hands && open >= (s === v.banker ? OPEN.banker : OPEN.players) ? show(v.hands[s]!) : null;
+    const xs = spread(held, seats[s]!.x, Math.min(small * 1.04, (wide - 14 - small) / (size - 1)), up?.gap ? small * 0.14 : 0);
+    for (let i = 0; i < held; i++) cards.push({ id: `b${s}-${i}`, card: up ? up.cards[i]! : null, x: xs[i]!, y: theirs, w: small, angle: 0, z: 20 + s * 10 + i, turns: true, from: middle, delay: i * 90 + s * 25 });
+  }
+  return {
+    note: middle.y + 12, size: mineW, cards, seats, controls, under, last: { x: mine[size - 1]!, y: mineY, w: mineW }, mine: { x: W / 2, top: mineY - high / 2 },
+    // Your stake, then what you hold: over your cards, or beside them where it's low.
+    tag: low ? { x: W / 2 + mineW * size * 0.55 + 62, y: mineY } : { x: W / 2, y: mineY - high / 2 - 19 }, low,
+  };
+}

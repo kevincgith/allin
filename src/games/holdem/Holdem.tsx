@@ -1,0 +1,257 @@
+import type { Card } from "@allin/shared/cards/card";
+import { bestOf, type PokerKind, pokerKind, pokerValue } from "@allin/shared/cards/poker";
+import { START_CHIPS } from "@allin/shared/games/chips";
+import type { Level } from "@allin/shared/games/holdem/bots";
+import { type Act, BLINDS, cardsUp, type Event, holdem, type Move, type State, type View } from "@allin/shared/games/holdem/game";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useWords, type Word } from "../../i18n";
+import type { Session } from "../../session/session";
+import { kept, pace, savedGame, settings, wallet } from "../../settings";
+import { useDirector } from "../../table/director";
+import { GameTable } from "../../table/GameTable";
+import { sounds } from "../../table/sound";
+import { has, hold, useGame } from "../../table/useGame";
+import { useSize } from "../../table/useSize";
+import { amount, signedAmount } from "../../ui/amount";
+import { Chip, Flights } from "../../ui/Chips";
+import { Example } from "../../ui/Example";
+import { GameMenu } from "../../ui/GameMenu";
+import { ME, PLAYERS } from "../../ui/players";
+import { Choice } from "../../ui/ui";
+import { layoutTable } from "./layout";
+
+const saved = savedGame<State>("holdem", 1);
+const prefs = kept("holdem.prefs", () => ({ level: "normal" as Level, blind: 100 }));
+const NAMES: Record<PokerKind, Word> = {
+  highCard: "highCard", onePair: "onePair", twoPairs: "twoPairs", threeKind: "threeKind", straight: "straight", flush: "flush", fullHouse: "fullHouse", fourKind: "fourOfAKind", straightFlush: "straightFlush",
+};
+const ACTS: Record<Act, Word> = { fold: "fold", check: "check", call: "called", bet: "betWord", raise: "raise", allIn: "allIn" };
+
+const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
+
+// The five of these seven that count.
+function bestFive(cards: readonly Card[]): Card[] {
+  const top = bestOf(cards);
+  for (let i = 0; i < cards.length - 1; i++) for (let j = i + 1; j < cards.length; j++) {
+    const five = cards.filter((_, k) => k !== i && k !== j);
+    if (pokerValue(five) === top) return five;
+  }
+  return [...cards];
+}
+
+export default function Holdem() {
+  const { session, id, startNew } = useGame(holdem, saved, () => ({ blind: prefs.get().blind, chips: wallet.get().chips }), () => prefs.get().level);
+  return <Table key={id} session={session} onNewGame={startNew} />;
+}
+
+function Table({ session, onNewGame }: { session: Session<View, Move, Event>; onNewGame: () => void }) {
+  const t = useWords();
+  const p = prefs.use();
+  settings.use();
+  const [menu, setMenu] = useState(false);
+  const [stage, { W, H }] = useSize();
+  const [given, setGiven] = useState(0);
+  const [rushed, setRushed] = useState(0); // the hand being skipped through
+  const [size, setSize] = useState<number | null>(null); // a raise being chosen
+  const before = useRef<{ bets: number[] }>({ bets: [] });
+  const [swept, setSwept] = useState<{ key: string; seats: number[] }>({ key: "", seats: [] }); // whose bets just went in
+  const { view: v, live, events } = useDirector(session, (e) => (rushed === session.view().hand ? 0 : hold(e)), (e, view) => {
+    if (has(e, "dealt")) sounds.deal();
+    for (const x of e) {
+      if (x.t === "dealt" && x.given.includes(ME)) setGiven(view.hand);
+      if (x.t === "act" && x.act !== "fold" && x.act !== "check") sounds.chips();
+      else if (x.t === "act") sounds.pass();
+      if (x.t === "act") before.current.bets[x.seat] = x.to;
+    }
+    if (has(e, "street") || has(e, "over")) {
+      setSwept({ key: `${view.hand}-${view.street}-${view.result ? 1 : 0}`, seats: before.current.bets.flatMap((n, i) => (n ? [i] : [])) });
+      before.current = { bets: [] };
+      if (has(e, "street")) sounds.play();
+    } else if (has(e, "dealt")) before.current = { bets: [...view.bets] };
+  });
+
+  // ---- The end: hands up, whatever's left of the board, then the pot.
+  const r = v.result;
+  const showdown = r !== null && r.shown.some(Boolean);
+  const [seen, setSeen] = useState({ hand: v.hand, up: r ? 5 : cardsUp(v.street), paid: r !== null });
+  const [lastUp, setLastUp] = useState(cardsUp(v.street)); // the board as the last bet was made
+  if (!r && lastUp !== cardsUp(v.street)) setLastUp(cardsUp(v.street));
+  const mineSeen = seen.hand === v.hand && r ? seen : { hand: v.hand, up: r ? lastUp : cardsUp(v.street), paid: false };
+  const up = r ? (showdown ? mineSeen.up : Math.min(v.board.length, lastUp)) : cardsUp(v.street);
+  const paid = r !== null && mineSeen.paid;
+  useEffect(() => {
+    if (!r || paid) return;
+    const quick = rushed === v.hand;
+    const more = showdown && up < 5;
+    const timer = setTimeout(() => {
+      if (more) {
+        setSeen({ hand: v.hand, up: up < 3 ? 3 : up + 1, paid: false });
+        return sounds.play();
+      }
+      setSeen({ hand: v.hand, up, paid: true });
+      sounds.chips();
+      if (!v.folded[ME] && r.deltas[ME]) sounds[r.deltas[ME]! > 0 ? "win" : "lose"]();
+    }, (quick ? 350 : more ? 1150 : showdown ? 1000 : 500) * pace());
+    return () => clearTimeout(timer);
+  }, [r, paid, up, showdown, rushed, v.hand, v.folded]);
+
+  const board = v.board.slice(0, up);
+  const winners = r ? [...new Set(r.pots.flatMap((x) => x.winners))] : [];
+  const best = r?.pots.at(0)?.winners[0];
+  const win = useMemo(() => (paid && showdown && best !== undefined ? new Set(winners.flatMap((s) => bestFive([...v.hole[s]!, ...v.board]))) : null), [paid, showdown, best, v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const table = layoutTable(v, W, H, up, r !== null, win);
+
+  const handName = (s: number): string => {
+    const value = bestOf([...v.hole[s]!, ...board]);
+    const kind = pokerKind(value);
+    return t(kind === "straightFlush" && value % 15 === 10 ? "royal" : NAMES[kind]);
+  };
+
+  // ---- Your turn
+  const mine = v.turn === ME && live;
+  const top = Math.max(...v.bets, v.street === 0 && !r ? v.settings.blind : 0);
+  const owed = Math.min(top - v.bets[ME]!, v.chips[ME]!);
+  const pot = sum(v.put) + sum(v.bets);
+  const { least, most } = v.can;
+  const sizing = mine && v.can.raise && size !== null;
+  const to = sizing ? Math.max(least, Math.min(most, size)) : 0;
+  const part = (n: number) => Math.max(least, Math.min(most, Math.round((top + (pot + owed) * n) / 10) * 10));
+  const act = (move: Move) => {
+    setSize(null);
+    session.play(move);
+  };
+  const facing = v.bets.some((n) => n > 0) || v.street === 0;
+
+  const chips = (s: number) => amount(v.chips[s]! - (r && !paid ? r.won[s]! : 0));
+  let status: ReactNode = "";
+  if (paid) {
+    const d = r.deltas[ME]!;
+    status = (
+      <>
+        {!v.folded[ME] && <b className={`mine-score${d > 0 ? " up" : ""}`}>{signedAmount(d)}</b>}
+        <span className="sweeps">{winners.length > 1 && r.pots.length === 1 ? t("splitPot") : winners[0] === ME && winners.length === 1 ? "" : winners.length === 1 ? t("takesPot", t(PLAYERS[winners[0]!]!.name)) : ""}</span>
+      </>
+    );
+  } else if (r) status = "";
+  else if (mine) status = given === v.hand && v.street === 0 ? t("given", amount(START_CHIPS)) : t("yourTurn");
+  else if (v.folded[ME]) status = t("youFolded");
+  else if (v.turn !== null && v.turn !== ME) status = t("thinking", t(PLAYERS[v.turn]!.name));
+
+  let buttons: ReactNode;
+  let buttonsClass = "bets";
+  if (r) {
+    buttonsClass = "one";
+    buttons = <button className="gold" disabled={!paid || !live} onClick={() => session.nextHand()}>{t("nextHand")}</button>;
+  } else if (v.folded[ME]) {
+    buttonsClass = "one";
+    buttons = <button disabled={rushed === v.hand} onClick={() => { setRushed(v.hand); session.hurry(); }}>{t("skip")}</button>;
+  } else if (sizing) {
+    buttonsClass = "two";
+    buttons = (
+      <>
+        <button onClick={() => setSize(null)}>{t("goBack")}</button>
+        <button className="gold" onClick={() => act({ t: "raise", to })}>{to === most ? `${t("allIn")} ${amount(to)}` : t(facing ? "raiseTo" : "betTo", amount(to))}</button>
+      </>
+    );
+  } else
+    buttons = (
+      <>
+        <button disabled={!mine || owed === 0} onClick={() => act({ t: "fold" })}>{t("fold")}</button>
+        <button disabled={!mine} onClick={() => act({ t: "call" })}>{owed > 0 ? (owed === v.chips[ME] ? t("allIn") : t("callBet", amount(owed))) : t("check")}</button>
+        <button className="gold" disabled={!mine || !v.can.raise} onClick={() => { sounds.pick(); setSize(v.street === 0 ? Math.max(least, Math.min(most, Math.max(top * 3, v.settings.blind * 2.5))) : part(0.5)); }}>{t(facing ? "raise" : "betWord")}</button>
+      </>
+    );
+
+  const spot = (s: number) => (s === ME ? table.mine : { x: table.seats[s]!.x, y: table.seats[s]!.y });
+  const spoke = events.find((e) => e.t === "act");
+  const betAt = (s: number) => (s === ME ? table.bet : { x: table.seats[s]!.x, y: table.under + (table.low ? 11 : 17) });
+  return (
+    <div className="table">
+      <GameTable
+        stage={stage}
+        dealKey={v.hand}
+        cards={table.cards}
+        size={W && Math.max(table.size, 1)}
+        flash={paid && win && best !== undefined && ["fullHouse", "fourKind", "straightFlush"].includes(pokerKind(bestOf([...v.hole[best]!, ...v.board]))) ? { key: `win${v.hand}`, text: handName(best), big: true } : null}
+        seats={[1, 2, 3].map((s) => ({
+          ...table.seats[s]!,
+          face: PLAYERS[s]!.face,
+          name: t(PLAYERS[s]!.name),
+          points: chips(s),
+          acting: v.turn === s,
+          dim: v.folded[s]!,
+          tag: v.button === s ? "D" : undefined,
+          call: spoke?.t === "act" && spoke.seat === s ? t(ACTS[spoke.act]) : undefined,
+        }))}
+        controls={table.controls}
+        status={status}
+        tone="mine"
+        above={
+          sizing && (
+            <div className="sizing">
+              {([["least", least], ["halfPot", part(0.5)], ["fullPot", part(1)], ["allIn", most]] as const).map(([word, n]) => (
+                <button key={word} className={n === to ? "gold" : ""} onClick={() => { sounds.pick(); setSize(n); }}>{t(word)}</button>
+              ))}
+              {/* (By squares: finer at the low end, where most bets are.) */}
+              <input
+                type="range" min={0} max={1000} aria-label={t("raise")}
+                value={most > least ? Math.round(1000 * Math.sqrt((to - least) / (most - least))) : 1000}
+                style={{ "--at": `${most > least ? 100 * Math.sqrt((to - least) / (most - least)) : 100}%` } as CSSProperties}
+                onChange={(e) => {
+                  const x = Number(e.target.value) / 1000;
+                  setSize(x === 1 ? most : Math.round((least + (most - least) * x * x) / 10) * 10);
+                }}
+              />
+            </div>
+          )
+        }
+        you={
+          <>
+            <span className="plate"><Chip /> <em>{chips(ME)}</em></span>
+            {v.button === ME && <span className="mine-role">D</span>}
+          </>
+        }
+        onMenu={() => setMenu(true)}
+        buttonsClass={buttonsClass}
+        buttons={buttons}
+      >
+        {table.slots.map((x) => <div key={x.left} className="slot faint" style={x} />)}
+        {!paid && pot > 0 && <div className="pot" style={{ left: table.pot.x, top: table.pot.y }}><Chip />{t("pot", amount(pot))}</div>}
+        {[0, 1, 2, 3].map((s) => v.bets[s]! > 0 && <div key={`b${s}`} className="bet" style={{ left: betAt(s).x, top: betAt(s).y }}><Chip />{amount(v.bets[s]!)}</div>)}
+        {board.length > 0 && !v.folded[ME] && (!r || showdown) && <div key={`m${handName(ME)}`} className={`hand-tag big${paid && winners.includes(ME) ? " good" : ""}`} style={{ left: table.tag.x, top: table.tag.y }}>{handName(ME)}</div>}
+        {showdown && up === 5 && [1, 2, 3].filter((s) => r.shown[s]).map((s) => <div key={`n${s}`} className={`hand-tag${paid && winners.includes(s) ? " good" : ""}`} style={{ left: table.seats[s]!.x, top: table.under + 1 }}>{handName(s)}</div>)}
+        {paid && [1, 2, 3].filter((s) => r.deltas[s]! > 0).map((s) => <div key={`w${s}`} className="score-tag up" style={{ left: table.seats[s]!.x, top: table.under + 13 }}>{signedAmount(r.deltas[s]!)}</div>)}
+        {pace() > 0 && swept.key !== "" && !paid && <Flights key={`s${swept.key}`} all={swept.seats.map((s) => ({ from: betAt(s), to: table.pot }))} />}
+        {pace() > 0 && paid && live && <Flights key={`w${v.hand}`} all={winners.map((s) => ({ from: table.pot, to: spot(s) }))} />}
+      </GameTable>
+      {menu && (
+        <GameMenu
+          how={
+            <>
+              <p>{t("he1")}</p>
+              <p>{t("he2")}</p>
+              <p>{t("he3")}</p>
+              <p>{t("sam2")}</p>
+              <Example name={t("straightFlush")} cards="9S 8S 7S 6S 5S" />
+              <Example name={t("fourOfAKind")} cards="7S 7D 7C 7H QC" />
+              <Example name={t("fullHouse")} cards="TS TD TC 4H 4C" />
+              <Example name={t("flush")} cards="KH JH 9H 6H 3H" />
+              <Example name={t("straight")} cards="9D 8S 7H 6C 5D" />
+              <Example name={t("threeKind")} cards="8S 8D 8C KH 2C" />
+              <Example name={t("twoPairs")} cards="JS JD 5C 5H AC" />
+              <Example name={t("onePair")} cards="9S 9D KC 7H 4C" />
+              <Example name={t("highCard")} cards="AS JH 8C 6D 3S" />
+              <p>{t("he4")}</p>
+              <p>{t("chipsNote")}</p>
+            </>
+          }
+          level={p.level}
+          onLevel={(level) => prefs.set({ level })}
+          rules={<Choice label={t("blindRule")} value={String(p.blind)} options={BLINDS.map((n) => [String(n), `${n / 2} / ${n}`] as const)} onChange={(n) => prefs.set({ blind: Number(n) })} />}
+          onNewGame={onNewGame}
+          onClose={() => setMenu(false)}
+        />
+      )}
+    </div>
+  );
+}

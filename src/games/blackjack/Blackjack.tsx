@@ -1,0 +1,226 @@
+import type { Card } from "@allin/shared/cards/card";
+import { advise, type Choice } from "@allin/shared/games/blackjack/advice";
+import { blackjack, type Event, isBlackjack, LEAST, MOST, type Move, type Outcome, type State, total, type View } from "@allin/shared/games/blackjack/game";
+import { START_CHIPS } from "@allin/shared/games/chips";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { useWords, type Word } from "../../i18n";
+import type { Session } from "../../session/session";
+import { kept, pace, savedGame, settings, wallet } from "../../settings";
+import { useDirector } from "../../table/director";
+import { GameTable } from "../../table/GameTable";
+import { sounds } from "../../table/sound";
+import { has, useGame } from "../../table/useGame";
+import { useSize } from "../../table/useSize";
+import { amount, signedAmount } from "../../ui/amount";
+import { Chip, Flights } from "../../ui/Chips";
+import { Example } from "../../ui/Example";
+import { GameMenu, OnOff } from "../../ui/GameMenu";
+import { ME } from "../../ui/players";
+import { Icon } from "../../ui/ui";
+import { layoutTable } from "./layout";
+
+const rules = blackjack(1);
+const saved = savedGame<State>("blackjack", 1);
+const prefs = kept("blackjack.prefs", () => ({ softHit: false, bet: 100 }));
+const CHIPS = [[10, "#3b6fb5"], [50, "#c4323b"], [100, "#2b2d33"], [500, "#7a3fa0"]] as const;
+const SAYS: Record<Outcome, Word> = { blackjack: "blackjack", win: "youWin", push: "push", lose: "youLose", bust: "bust" };
+
+// Nothing waits here but the cards themselves.
+const hold = (e: Event[]): number => (has(e, "cards") ? 1050 : has(e, "card") ? 380 : 0) * pace();
+const points = (cards: readonly Card[]): string => {
+  const { n, soft } = total(cards);
+  return soft && n < 21 ? `${n - 10} / ${n}` : String(n);
+};
+
+export default function Blackjack() {
+  const { session, id, startNew } = useGame(rules, saved, () => ({ softHit: prefs.get().softHit, chips: wallet.get().chips }), () => "normal");
+  return <Table key={id} session={session} onNewGame={startNew} />;
+}
+
+function Table({ session, onNewGame }: { session: Session<View, Move, Event>; onNewGame: () => void }) {
+  const t = useWords();
+  const p = prefs.use();
+  settings.use();
+  const [menu, setMenu] = useState(false);
+  const [stage, { W, H }] = useSize();
+  const [given, setGiven] = useState(0);
+  const [hinted, setHinted] = useState<View | null>(null);
+  const { view: v, live } = useDirector(session, hold, (e, view) => {
+    if (has(e, "cards")) sounds.deal();
+    else if (has(e, "card")) sounds.play();
+    if (e.some((x) => x.t === "dealt" && x.given.includes(ME))) setGiven(view.hand);
+  });
+  const me = v.seats[ME]!;
+  const r = v.result;
+
+  // ---- The dealer's cards, turned up one at a time; then who won.
+  const all = v.dealer.length;
+  const [turned, setTurned] = useState({ hand: v.hand, n: r ? all + 1 : 1 });
+  const shown = turned.hand === v.hand ? turned.n : 1;
+  const paid = r !== null && shown > all;
+  useEffect(() => {
+    if (!r || paid) return;
+    const timer = setTimeout(() => {
+      setTurned({ hand: v.hand, n: shown + 1 });
+      if (shown < all) return sounds.play();
+      sounds.chips();
+      const d = r.deltas[ME]!;
+      if (d) sounds[d > 0 ? "win" : "lose"]();
+    }, (shown === 1 ? 900 : shown < all ? 720 : 500) * pace());
+    return () => clearTimeout(timer);
+  }, [r, paid, shown, all, v.hand]);
+
+  // ---- Your bet: the last one, as far as your chips go.
+  const purse = v.chips[ME]!;
+  const bet = Math.max(LEAST, Math.min(p.bet, purse, MOST));
+  const setBet = (n: number) => {
+    sounds.chips();
+    prefs.set({ bet: Math.min(n, purse, MOST) });
+  };
+  const start = () => session.play({ t: "bet", n: bet });
+
+  const staked = me.hands.reduce((n, h) => n + h.bet, me.insured ?? 0);
+  const chips = r && !paid ? purse - staked - r.deltas[ME]! : purse;
+  const mine = v.phase === "play" && live;
+  const best: Choice | null = hinted === v && mine ? advise(v) : null;
+  const act = (move: Move) => {
+    sounds.pick();
+    session.play(move);
+  };
+
+  const table = layoutTable(v, ME, W, H, r ? Math.min(shown, all) : 1);
+  let status: ReactNode = "";
+  if (paid) status = <b className={`mine-score${r.deltas[ME]! > 0 ? " up" : ""}`}>{signedAmount(r.deltas[ME]!)}</b>;
+  else if (given === v.hand && v.phase === "bet") status = t("given", amount(START_CHIPS));
+  else if (v.phase === "bet") status = t("placeBet");
+  else if (v.phase === "insure") status = t("insureAsk");
+  else if (best) status = t("bestIs", t(best));
+  else if (mine) status = t("yourTurn");
+
+  let buttons: ReactNode;
+  let buttonsClass = "two";
+  if (v.phase === "bet") {
+    buttonsClass = "three";
+    buttons = (
+      <>
+        <button className="tool" onClick={() => prefs.set({ bet: LEAST })}><Icon name="close" />{t("clear")}</button>
+        <button className="tool" onClick={() => setBet(bet * 2)}><b>{"\u00d7"}2</b>{t("twice")}</button>
+        <button className="gold" onClick={start}>{t("dealNow")}</button>
+      </>
+    );
+  } else if (v.phase === "insure") {
+    const n = Math.floor(me.bet! / 2);
+    buttons = (
+      <>
+        <button disabled={!live || n > purse} onClick={() => act({ t: "insure", yes: true })}>{t("insure", amount(n))}</button>
+        <button className="gold" disabled={!live} onClick={() => act({ t: "insure", yes: false })}>{t("noInsure")}</button>
+      </>
+    );
+  } else if (r)
+    buttons = (
+      <>
+        <button disabled={!paid} onClick={() => session.nextHand()}>{t("changeBet")}</button>
+        <button
+          className="gold"
+          disabled={!paid}
+          onClick={() => {
+            session.nextHand();
+            const n = session.view().chips[ME]!;
+            session.play({ t: "bet", n: Math.max(LEAST, Math.min(p.bet, n, MOST)) });
+          }}
+        >
+          {t("sameBet")}
+        </button>
+      </>
+    );
+  else {
+    buttonsClass = "play";
+    const button = (choice: Choice, on: boolean) => (
+      <button className={best === choice ? "gold" : ""} disabled={!mine || !on} onClick={() => act({ t: choice })}>{t(choice)}</button>
+    );
+    buttons = (
+      <>
+        <button className="tool" disabled={!mine} onClick={() => setHinted(v)}><Icon name="hint" />{t("hint")}</button>
+        {button("stand", true)}
+        {button("hit", true)}
+        {button("double", v.can.double)}
+        {button("split", v.can.split)}
+      </>
+    );
+  }
+
+  const up = r ? v.dealer.slice(0, Math.min(shown, all)) : v.dealer;
+  const foot = (h: (typeof table.hands)[number]) => h.y + h.high / 2;
+  return (
+    <div className="table">
+      <GameTable
+        stage={stage}
+        dealKey={v.hand}
+        cards={table.cards}
+        size={W && Math.max(table.size, 1)}
+        seats={[{ x: table.dealer.x, y: table.dealer.y, face: "lady", name: t("dealer") }]}
+        controls={table.controls}
+        status={status}
+        tone="mine"
+        above={
+          v.phase === "bet" && (
+            <div className="bank-chips">
+              {CHIPS.map(([n, c]) => (
+                <button key={n} style={{ "--c": c } as CSSProperties} disabled={bet + n > Math.min(purse, MOST)} onClick={() => setBet((bet === LEAST && n !== LEAST ? 0 : bet) + n)}>{n}</button>
+              ))}
+            </div>
+          )
+        }
+        you={<span className="plate"><Chip /> <em>{amount(v.phase === "bet" ? chips - bet : chips)}</em></span>}
+        onMenu={() => setMenu(true)}
+        buttonsClass={buttonsClass}
+        buttons={buttons}
+      >
+        {v.phase === "bet" && <div className="stake" style={{ left: table.mine.x, top: table.mine.y }}><Chip />{amount(bet)}</div>}
+        {up.length > 0 && <div key={`d${v.hand}`} className="hand-tag" style={{ left: table.dealer.x, top: table.dealer.foot + 2, animationDelay: "0.4s", animationFillMode: "backwards" }}>{points(up)}</div>}
+        {v.turn && me.hands.length > 1 && (() => {
+          const h = table.hands[v.turn.hand]!;
+          return <div className="hand-ring" style={{ left: h.x, top: h.y, width: h.wide + 10, height: h.high + 10 }} />;
+        })()}
+        {table.hands.map((h, i) => {
+          const hand = me.hands[i]!;
+          const o = paid ? r.hands[ME]![i]! : null;
+          const gone = total(hand.cards).n > 21;
+          const text = o ? t(SAYS[o.outcome]) : gone ? t("bust") : isBlackjack(hand) ? t("blackjack") : points(hand.cards);
+          return (
+            <div key={`t${v.hand}-${i}`}>
+              <div key={text} className={`hand-tag${me.hands.length < 3 ? " big" : ""}${(o && o.won > 0) || isBlackjack(hand) ? " good" : ""}`} style={{ left: h.x, top: h.y - h.high / 2 - 18 }}>{text}</div>
+              {o && o.won !== 0 ? (
+                <div className={`score-tag${o.won > 0 ? " up" : ""}`} style={{ left: h.x, top: foot(h) + 2 }}>{signedAmount(o.won)}</div>
+              ) : (
+                <div className="bet" style={{ left: h.x, top: foot(h) + 17 }}><Chip />{amount(hand.bet)}</div>
+              )}
+            </div>
+          );
+        })}
+        {paid && r.insurance[ME] !== 0 && <div className="base-note" style={{ top: table.mine.y }}>{t("insurancePaid", signedAmount(r.insurance[ME]!))}</div>}
+        {paid && pace() > 0 && r.deltas[ME] !== 0 && (
+          <Flights key={`f${v.hand}`} all={r.hands[ME]!.flatMap((o, i) => (o.won ? [o.won > 0 ? { from: table.dealer, to: table.hands[i]! } : { from: table.hands[i]!, to: table.dealer }] : []))} />
+        )}
+      </GameTable>
+      {menu && (
+        <GameMenu
+          how={
+            <>
+              <p>{t("bj1")}</p>
+              <p>{t("bj2")}</p>
+              <Example name={t("blackjack")} cards="AS JH" />
+              <p>{t("bj3")}</p>
+              <p>{t("bj4")}</p>
+              <p>{t("bj5")}</p>
+              <p>{t("chipsNote")}</p>
+            </>
+          }
+          rules={<OnOff label={t("softRule")} note={t("softNote")} value={p.softHit} onChange={(softHit) => prefs.set({ softHit })} />}
+          onNewGame={onNewGame}
+          onClose={() => setMenu(false)}
+        />
+      )}
+    </div>
+  );
+}

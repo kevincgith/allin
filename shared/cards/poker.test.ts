@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { parseCards } from "./card";
-import { fullDeck } from "./deck";
-import { KINDS, pokerKind, pokerValue } from "./poker";
+import { fullDeck, seededRandom, shuffle } from "./deck";
+import { bestOf, KINDS, pokerKind, pokerValue } from "./poker";
 
 const v = (s: string) => pokerValue(parseCards(s));
 
@@ -19,3 +19,20 @@ it("orders hands, ties and three-card hands", () => {
   expect(["3D 4D 5D", "3D 3C AH", "3D 3C 3H"].map((h) => pokerKind(v(h)))).toEqual(["highCard", "onePair", "threeKind"]);
   expect(v("5D 5C KH QS 2D")).toBeGreaterThan(v("5H 5S KD"));
 });
+
+it("finds the best five of any seven, as trying them all would", () => {
+  const random = seededRandom(3);
+  const slow = (c: number[]) => {
+    let best = 0;
+    for (let i = 0; i < 6; i++) for (let j = i + 1; j < 7; j++) best = Math.max(best, pokerValue(c.filter((_, k) => k !== i && k !== j)));
+    return best;
+  };
+  for (let i = 0; i < 40_000; i++) {
+    // (Often from few ranks or suits, for the rarer hands.)
+    const deck = i % 3 === 0 ? fullDeck() : i % 3 === 1 ? fullDeck().filter((c) => c < 24) : fullDeck().filter((c) => c % 4 < 2);
+    const c = shuffle(deck, random).slice(0, 7);
+    if (bestOf(c) !== slow(c)) expect(bestOf(c), c.join()).toBe(slow(c));
+    const five = c.slice(0, 5);
+    if (bestOf(five) !== pokerValue(five)) expect(bestOf(five), five.join()).toBe(pokerValue(five));
+  }
+}, 60_000);

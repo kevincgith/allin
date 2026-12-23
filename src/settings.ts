@@ -1,3 +1,4 @@
+import { START_CHIPS } from "@allin/shared/games/chips";
 import { useSyncExternalStore } from "react";
 import { load, save } from "./store";
 
@@ -47,3 +48,6 @@ export function savedGame<State extends object>(id: string, v: number) {
   const is = (x: unknown): x is { v: number; state: State } => isObject(x) && x.v === v && isObject(x.state);
   return { load: (): State | null => load(`${id}.game`, is)?.state ?? null, save: (state: State) => save(`${id}.game`, { v, state }) };
 }
+
+// Your play chips, the same at every table that uses them.
+export const wallet = kept("wallet", () => ({ chips: START_CHIPS }));

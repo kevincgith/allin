@@ -43,3 +43,56 @@ export function pokerValue(cards: readonly Card[]): number {
 
 export const pokerKind = (value: number): PokerKind => KINDS[Math.floor(value / BASE)]!;
 export const leastOf = (kind: PokerKind): number => KINDS.indexOf(kind) * BASE;
+
+// The best five of seven cards (or of five or six): what pokerValue would
+// give them, found without trying every five.
+const suited = [new Int8Array(15), new Int8Array(15), new Int8Array(15), new Int8Array(15)];
+const inSuit = new Int8Array(4);
+const topRun = (has: Int8Array): number => {
+  for (let r = 14; r > 5; r--) if (has[r] && has[r - 1] && has[r - 2] && has[r - 3] && has[r - 4]) return r;
+  return has[14] && has[2] && has[3] && has[4] && has[5] ? 5 : 0;
+};
+const run = (kind: number, top: number): number => kind * BASE + (top === 5 ? 5 * 15 ** 4 : ((((top * 15 + top - 1) * 15 + top - 2) * 15 + top - 3) * 15 + top - 4));
+export function bestOf(cards: readonly Card[]): number {
+  held.fill(0);
+  inSuit.fill(0);
+  for (const s of suited) s.fill(0);
+  for (const c of cards) {
+    const [r, s] = [high(c), suitOf(c)];
+    held[r]!++;
+    suited[s]![r] = 1;
+    inSuit[s]!++;
+  }
+  const flush = inSuit[0]! > 4 ? 0 : inSuit[1]! > 4 ? 1 : inSuit[2]! > 4 ? 2 : inSuit[3]! > 4 ? 3 : -1;
+  if (flush >= 0) {
+    const top = topRun(suited[flush]!);
+    if (top) return run(8, top);
+  }
+  let [four, three, pair, second] = [0, 0, 0, 0];
+  for (let r = 14; r > 1; r--) {
+    const n = held[r]!;
+    if (n === 4) four ||= r;
+    else if (n === 3 && !three) three = r;
+    else if (n > 1) {
+      if (!pair) pair = r;
+      else second ||= r;
+    }
+  }
+  // The highest others, to make up five.
+  const fill = (v: number, need: number, from: Int8Array, a = 0, b = 0): number => {
+    for (let r = 14; r > 1 && need > 0; r--) if (from[r] && r !== a && r !== b) {
+      v = v * 15 + r;
+      need--;
+    }
+    return v;
+  };
+  if (four) return 7 * BASE + fill(four, 1, held, four) * 15 ** 3;
+  if (three && pair) return 6 * BASE + (three * 15 + pair) * 15 ** 3;
+  if (flush >= 0) return 5 * BASE + fill(0, 5, suited[flush]!);
+  const top = topRun(held);
+  if (top) return run(4, top);
+  if (three) return 3 * BASE + fill(three, 2, held, three) * 15 ** 2;
+  if (pair && second) return 2 * BASE + fill(pair * 15 + second, 1, held, pair, second) * 15 ** 2;
+  if (pair) return BASE + fill(pair, 3, held, pair) * 15;
+  return fill(0, 5, held);
+}

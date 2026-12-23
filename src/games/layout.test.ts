@@ -4,6 +4,13 @@ import { bigTwo, DEFAULT_SETTINGS } from "@allin/shared/games/bigtwo/game";
 import { expect, it } from "vitest";
 import { CARD_RATIO } from "../table/place";
 import { thirteen, DEFAULT_SETTINGS as THIRTEEN } from "@allin/shared/games/thirteen/game";
+import * as sam from "@allin/shared/games/samgong/index";
+import * as niu from "@allin/shared/games/niuniu/index";
+import { holdem } from "@allin/shared/games/holdem/game";
+import { layoutTable as layoutHoldem } from "./holdem/layout";
+import { blackjack } from "@allin/shared/games/blackjack/game";
+import { layoutTable as layoutBlackjack } from "./blackjack/layout";
+import { layoutTable as layoutBank, OPEN } from "./banking/layout";
 import { layoutTable as layoutThirteen } from "./thirteen/layout";
 import { layoutTable as layoutDouDizhu } from "./doudizhu/layout";
 import { layoutTable } from "./bigtwo/layout";
@@ -55,5 +62,59 @@ it("fits \u5341\u4e09\u5f35's three rows on every screen, clear of the others an
       for (const b of [...theirs, ...mine]) if (a !== b) expect(a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5, name).toBe(false);
     }
     for (const b of theirs) expect(b.l >= 0 && b.b <= t.under, name).toBe(true);
+  }
+});
+
+it("fits the banker games on every screen, every card clear of everyone else's", () => {
+  for (const [size, { rules }] of [[3, sam], [5, niu]] as const) {
+    let { state } = rules.start({ bidding: false, base: 20, chips: 10_000 }, seededRandom(1));
+    for (let seat = rules.toAct(state); seat !== null; seat = rules.toAct(state)) {
+      const r = rules.play(state, seat, { t: "stake", n: 1 }, seededRandom(1));
+      if (!r.ok) throw new Error(r.why);
+      state = r.state;
+    }
+    const v = rules.viewFor(state, 0);
+    for (const [name, [W, H]] of Object.entries(SCREENS)) {
+      const t = layoutBank(v, size, W, H, OPEN.paid, (cards) => ({ cards: [...cards], gap: size === 5 }));
+      const own = (id: string) => id.split("-")[0]!.replace(/^m.*/, "m");
+      const boxes = t.cards.map((c) => ({ own: own(c.id), l: c.x - c.w / 2, r: c.x + c.w / 2, t: c.y - c.w * 0.7, b: c.y + c.w * 0.7 }));
+      expect(boxes).toHaveLength(size * 4);
+      for (const a of boxes) {
+        expect(a.l >= 0 && a.r <= W && a.b <= t.controls - 100, `${name} ${size}`).toBe(true);
+        if (a.own === "m") expect(a.r - a.l, `${name} ${size}`).toBeGreaterThan(44);
+        for (const b of boxes) if (a.own !== b.own) expect(a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b, `${name} ${size}`).toBe(false);
+      }
+    }
+  }
+});
+
+it("fits blackjack on every screen, from one hand to four of seven cards", () => {
+  const table = blackjack(1);
+  const v = table.viewFor(table.start({ softHit: false, chips: 1000 }, seededRandom(1)).state, 0);
+  for (const [name, [W, H]] of Object.entries(SCREENS))
+    for (const n of [1, 2, 3, 4]) {
+      const hands = Array.from({ length: n }, () => ({ cards: [1, 2, 3, 4, 5, 6, 7], bet: 10, done: false, split: n > 1 }));
+      const t = layoutBlackjack({ ...v, phase: "over", dealer: [1, 2, 3, 4, 5, 6, 7], seats: [{ bet: 10, insured: null, hands }] }, 0, W, H, 7);
+      const boxes = t.cards.map((c) => ({ of: c.id.split("-")[0]!, l: c.x - c.w / 2, r: c.x + c.w / 2, t: c.y - c.w * 0.7, b: c.y + c.w * 0.7 }));
+      expect(boxes).toHaveLength(7 * (n + 1));
+      for (const a of boxes) {
+        expect(a.l >= 0 && a.r <= W && a.b <= t.controls - 105, `${name} ${n}`).toBe(true);
+        for (const b of boxes) if (a.of !== b.of) expect(a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b, `${name} ${n}`).toBe(false);
+      }
+    }
+});
+
+it("fits hold'em on every screen, the board and every hand clear of each other", () => {
+  const { state } = holdem.start({ blind: 100, chips: 10_000 }, seededRandom(1));
+  const v = holdem.viewFor({ ...state, street: 3 }, 0);
+  for (const [name, [W, H]] of Object.entries(SCREENS)) {
+    const t = layoutHoldem(v, W, H, 5, false, null);
+    const boxes = t.cards.map((c) => ({ of: c.id.split("-")[0]!.replace(/^t.*/, "t"), l: c.x - c.w / 2, r: c.x + c.w / 2, t: c.y - c.w * 0.7, b: c.y + c.w * 0.7 }));
+    expect(boxes).toHaveLength(13);
+    for (const a of boxes) {
+      expect(a.l >= 0 && a.r <= W && a.b <= t.controls - 105, name).toBe(true);
+      if (a.of === "h0" || a.of === "t") expect(a.r - a.l, name).toBeGreaterThan(43);
+      for (const b of boxes) if (a !== b) expect(a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b, name).toBe(false);
+    }
   }
 });

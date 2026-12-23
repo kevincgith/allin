@@ -6,4 +6,5 @@ export interface Session<View, Move, Event> {
   subscribe(listener: (events: Event[], view: View) => void): () => void;
   play(move: Move): void;
   nextHand(): void;
+  hurry(): void; // no more waits till the hand's over
 }
