@@ -1,0 +1,8 @@
+{
+  "name": "@allin/shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Cards and game rules, shared by the web app and (later) the online server. No dependencies, no browser APIs.",
+  "exports": { "./*": "./*.ts" }
+}

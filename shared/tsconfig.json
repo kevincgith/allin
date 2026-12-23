@@ -1,0 +1,11 @@
+// No DOM library here on purpose: a browser API in the rules fails the build.
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/shared.tsbuildinfo",
+    "lib": ["ES2023"], "types": [],
+    "skipLibCheck": true, "module": "esnext", "moduleResolution": "bundler", "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true, "moduleDetection": "force", "noEmit": true, "strict": true, "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true, "noUnusedParameters": true, "erasableSyntaxOnly": true, "noFallthroughCasesInSwitch": true, "target": "es2023"
+  },
+  "include": ["."]
+}

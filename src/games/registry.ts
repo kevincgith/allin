@@ -1,0 +1,16 @@
+import type { ComponentType } from "react";
+import type { Word } from "../i18n";
+
+// Every game in the lobby. To add one: its words in i18n, a line here. `load`
+// fetches its screen the first time it's opened; without one, the lobby
+// shows the game as in progress.
+export interface GameEntry {
+  id: string; // in the address: #/<id>
+  name: Word;
+  about: Word;
+  art: string; // the cards on its tile in the lobby
+  saved: string; // where its game in progress is kept (store.ts)
+  load?: () => Promise<{ default: ComponentType }>;
+}
+
+export const GAMES: readonly GameEntry[] = [{ id: "bigtwo", name: "bigTwo", about: "bigTwoAbout", art: "AS KS QS JS TS", saved: "bigtwo.game", load: () => import("./bigtwo/BigTwo") }];

@@ -1,0 +1,22 @@
+// The shape every game's rules take, so a session (in the page now, on a
+// server later) can run any of them. See ARCHITECTURE.md.
+import type { Random } from "../cards/deck";
+
+export type Played<State, Event> = { ok: true; state: State; events: Event[] } | { ok: false; why: string };
+
+export interface Rules<Settings, State, Move, Event, View> {
+  id: string;
+  seats: number;
+  start(settings: Settings, random: Random): { state: State; events: Event[] };
+  // The next hand, once one is over: scores carried on.
+  next(state: State, random: Random): { state: State; events: Event[] };
+  // The seat to act; null when the hand is over.
+  toAct(state: State): number | null;
+  // The only way a state changes. Anything not allowed is refused, never thrown.
+  play(state: State, seat: number, move: Move): Played<State, Event>;
+  // What a seat may see (null: someone watching). Events hold only what
+  // everyone may see; anything private comes in the view.
+  viewFor(state: State, seat: number | null): View;
+}
+
+export type Bot<View, Move> = (view: View, random: Random) => Move;
