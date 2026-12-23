@@ -57,7 +57,7 @@ export interface TableView extends Setup {
   round: number; // one higher each game started
   n: number; // one higher each change to the game
   events: { t: string }[]; // what the last change was
-  view: object | null;
+  view: object | null; // none before a game, or till the next deal if you sat down mid-hand
   waiting: number[]; // seats yet to act
   left: number | null; // ms till a bot acts for them (or deals the next hand)
   total: number; // out of this many
@@ -69,6 +69,9 @@ export type ToPhone =
   | { t: "table"; table: TableView }
   | { t: "said"; seat: number; what: number }
   | { t: "error"; why: Refused };
+
+// How the server closes a line that isn't to be opened again.
+export const CLOSED = { elsewhere: 4001, left: 4002 } as const;
 
 const MAX_FRAME = 4000;
 const TOKEN = /^[0-9a-f]{32}$/;

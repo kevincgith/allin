@@ -32,8 +32,8 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
     <Sheet title={t("menu")} onClose={onClose}>
       <div className="menu-buttons">
         <button onClick={() => setReading(true)}>{t("howToPlay")}</button>
-        {online ? <button onClick={() => { online.link.leave(); location.hash = "#/online"; }}>{t("leaveTable")}</button> : <button className="gold" onClick={onNewGame}>{t("newGame")}</button>}
-        {online?.table.seats[online.table.you]!.host && <button className="gold wide" onClick={() => online.link.send({ t: "stop" })}>{t("changeGame")}</button>}
+        {online ? <button disabled={online.lost} onClick={() => { online.link.leave(); location.hash = "#/online"; }}>{t("leaveTable")}</button> : <button className="gold" onClick={onNewGame}>{t("newGame")}</button>}
+        {online?.table.seats[online.table.you]!.host && <button className="gold wide" disabled={online.lost} onClick={() => online.link.send({ t: "stop" })}>{t("changeGame")}</button>}
       </div>
       {online && <Invite code={online.table.code} />}
       {!online && level && onLevel && <Choice label={t("level")} value={level} options={(["easy", "normal", "strong"] as const).map((l) => [l, t(l)] as const)} onChange={onLevel} />}

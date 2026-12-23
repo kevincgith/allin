@@ -1,4 +1,4 @@
-import { runDurableObjectAlarm, SELF } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject, SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { BOTS } from "@allin/shared/games/bigtwo/bots";
@@ -118,6 +118,40 @@ it("gives a dropped player their seat back, and nobody else's", async () => {
   expect((await other.phone.table()).seats.map((s) => s.name)).toEqual(["Ann", "Bob", "Bob 2", null]);
   again.phone.send({ t: "leave" });
   expect((await ann.phone.table((t) => t.seats[1]!.name === "Bob 2")).seats[2]!.name).toBe(null);
+});
+
+it("moves to the newest screen, and closes strangers who never say hello", async () => {
+  const code = await make();
+  const ann = await join(code, "Ann");
+  const [first] = [ann.phone];
+  let why = 0;
+  first.ws.addEventListener("close", (e) => (why = e.code));
+  const again = await join(code, "Ann", ann.token);
+  expect((await again.phone.table()).seats.map((s) => s.name)).toEqual(["Ann", null, null, null]);
+  await expect(first.next("welcome")).rejects.toThrow();
+  expect(why).toBe(4001);
+  const strangers: Phone[] = [];
+  for (let i = 0; i < 12; i++) strangers.push(new Phone((await call(`/tables/${code}/ws`, { headers: { Upgrade: "websocket" } })).webSocket!));
+  const bob = await join(code, "Bob");
+  expect((await bob.phone.table()).seats[0]).toMatchObject({ name: "Ann", here: true });
+  expect(strangers.filter((s) => s.closed).length).toBeGreaterThanOrEqual(4);
+});
+
+it("notices someone whose line vanished without a word", async () => {
+  const code = await make();
+  const ann = await join(code, "Ann");
+  await join(code, "Bob");
+  const stub = (env as unknown as Env).TABLES.getByName(code);
+  await runInDurableObject(stub, async (_, state) => {
+    // As after a restart: a seat marked here that no socket speaks for.
+    for (const ws of state.getWebSockets()) {
+      const c = ws.deserializeAttachment() as { person: string | null };
+      const room = (await state.storage.get("room")) as { seats: ({ id: string; name: string } | null)[] };
+      if (room.seats[1]?.id === c.person) ws.serializeAttachment({ ...c, person: null });
+    }
+  });
+  await runDurableObjectAlarm(stub);
+  expect((await ann.phone.table((t) => !t.seats[1]!.here)).seats[1]!.name).toBe("Bob");
 });
 
 it("turns away a fifth, an old page, and a flood", async () => {

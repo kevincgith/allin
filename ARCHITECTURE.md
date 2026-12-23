@@ -80,6 +80,9 @@ and the wallet isn't touched. Chips are never money.
   out in a row, and a bot plays till they say they're back.
 - A table with nobody connected stands still, and is cleared away after 12 hours.
 - Change the shape of a message and `VERSION` in `protocol.ts` goes up: older pages are told to reload.
+- Whoever sits down mid-hand sees no private cards until the next deal; a bot finishes the hand. Each person
+  has one screen: opening the table on another closes the first (close codes in `protocol.ts`).
+- A view must leave out what follows from hidden cards too, not only the cards (Big Two's `owes`).
 - The lobby offers online play once `LIVE` in `src/online/server.ts` is true (always, in development).
 
 Try it: `npm run server` beside `npm run dev`. Deploy: `npm run deploy --workspace worker`.

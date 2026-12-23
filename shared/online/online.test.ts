@@ -177,6 +177,24 @@ describe("the table", () => {
     expect(r).toMatchObject({ game: "holdem", timer: 15, settings: { blind: 100 } });
   });
 
+  it("keeps a bot's cards from whoever sits down mid-hand, till the next deal", () => {
+    const r = table("holdem", ["Ann", "Bob"]);
+    arrive(r, "Cat", "Cat", 0);
+    expect(view(r, "Cat")).toMatchObject({ you: 2, phase: "playing", view: null });
+    act(r, "Bob", { t: "leave" }, 0, random);
+    arrive(r, "Bob again", "Bob", 0);
+    expect(view(r, "Bob again")).toMatchObject({ you: 1, view: null });
+    const now = run(r, 0, () => !waiting(r).length); // the bots, and Ann out of time
+    act(r, "Ann", { t: "ready" }, now, random);
+    expect(view(r, "Cat").view).not.toBe(null);
+    expect(view(r, "Bob again").view).not.toBe(null);
+  });
+
+  it("doesn't tell the table who fell short of their highest in Big Two", () => {
+    const { rules } = ONLINE.bigtwo;
+    expect(rules.viewFor(rules.start(startOf(readSettings("bigtwo", null)), random).state, 0)).not.toHaveProperty("owes");
+  });
+
   it("refuses a move meant for another turn", () => {
     const r = table("bigtwo", ["Ann"]);
     run(r, 0, () => waiting(r)[0] === 0);

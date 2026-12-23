@@ -43,7 +43,7 @@ export function TurnClock() {
   return (
     <>
       {said?.seat === you && <div className="you-said"><Said key={said.k} what={said.what} /></div>}
-      <div className="clock">{left !== null && yours && !seats[you]!.auto && <i key={`${table.round}-${table.n}`} className={waiting.length ? "" : "calm"} style={{ "--from": left / total, "--ms": `${left}ms`, "--late": `${left - 5000}ms` } as CSSProperties} />}</div>
+      <div className="clock">{left !== null && yours && !seats[you]!.auto && <i key={`${table.round}-${table.n}-${left}`} className={waiting.length ? "" : "calm"} style={{ "--from": left / total, "--ms": `${left}ms`, "--late": `${left - 5000}ms` } as CSSProperties} />}</div>
     </>
   );
 }

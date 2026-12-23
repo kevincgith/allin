@@ -15,6 +15,7 @@ export interface Person {
   missed: number; // turns run out in a row
   auto: boolean; // a bot plays for them till they're back
   ready: boolean;
+  fresh: boolean; // sat down mid-hand: a bot finishes it, its cards unseen
 }
 
 export interface Room extends Setup {
@@ -70,14 +71,15 @@ const turnTime = (r: Room): number => r.timer * 1000 * (ONLINE[r.game].slow ?? 1
 export function arrive(r: Room, id: string, name: string, now: number): boolean {
   const old = r.seats[seatOf(r, id)];
   if (!old) {
-    // (Mid-game, they take over from a bot.)
+    // (Mid-game, they take over from a bot at the next deal: leaving and
+    // coming back shows nobody a second hand.)
     const seat = r.seats.indexOf(null);
     if (seat < 0) return false;
     const taken = new Set(people(r).map((p) => p.name));
     let unique = name;
     for (let i = 2; taken.has(unique); i++) unique = `${name} ${i}`;
     if (!anyoneHere(r)) resume(r, now);
-    r.seats[seat] = { id, name: unique, here: true, since: now, missed: 0, auto: false, ready: false };
+    r.seats[seat] = { id, name: unique, here: true, since: now, missed: 0, auto: false, ready: false, fresh: waiting(r).length > 0 };
   } else if (!old.here) {
     if (!anyoneHere(r)) resume(r, now);
     Object.assign(old, { here: true, since: now, missed: 0, auto: false });
@@ -115,6 +117,7 @@ function changed(r: Room, state: object, events: { t: string }[], now: number): 
   r.events = events;
   r.n++;
   r.changed = now;
+  if (events.some((e) => e.t === "dealt" || e.t === "redealt")) for (const p of people(r)) p.fresh = false;
   // (Choosing all at once, one person's choice doesn't restart the others' clock.)
   if (!before || !events.every((e) => e.t === "ready" || e.t === "placed")) r.from = now + showFor(events);
   if (waiting(r).length === 0) {
@@ -141,7 +144,7 @@ function nextHand(r: Room, now: number, random: Random): void {
 
 // (With nobody left who's playing for themself, it isn't dealt on.)
 const nextAt = (r: Room): number => (!people(r).some((p) => p.here && !p.auto) ? Infinity : allReady(r) ? r.changed + 4000 : r.from + BETWEEN);
-const allReady = (r: Room): boolean => people(r).every((p) => p.ready || p.auto || !p.here);
+const allReady = (r: Room): boolean => people(r).every((p) => p.ready || p.auto || p.fresh || !p.here);
 
 // What someone at the table asks for. Throws a Refusal if they can't have it.
 export function act(r: Room, id: string, m: Exclude<ToServer, { t: "hello" } | { t: "say" }>, now: number, random: Random): void {
@@ -168,7 +171,7 @@ export function act(r: Room, id: string, m: Exclude<ToServer, { t: "hello" } | {
       const { rules } = ONLINE[r.game];
       if (people(r).length > rules.seats) throw new Refusal("tooMany");
       r.seats = r.seats.slice(0, rules.seats);
-      for (const p of people(r)) Object.assign(p, { missed: 0, auto: false });
+      for (const p of people(r)) Object.assign(p, { missed: 0, auto: false, fresh: false });
       r.round++;
       const x = rules.start(startOf(r.settings), random);
       changed(r, x.state, x.events, now);
@@ -182,7 +185,7 @@ export function act(r: Room, id: string, m: Exclude<ToServer, { t: "hello" } | {
       return;
     case "move": {
       if (!r.state) throw new Refusal("notNow");
-      if (!waiting(r).includes(seat)) throw new Refusal("late");
+      if (!waiting(r).includes(seat) || me.fresh) throw new Refusal("late");
       // (Choosing at once, others' choices may have gone by since.)
       if (m.n !== r.n && !ONLINE[r.game].waiting) throw new Refusal("late");
       const move = ONLINE[r.game].readMove(m.move);
@@ -213,7 +216,7 @@ export function act(r: Room, id: string, m: Exclude<ToServer, { t: "hello" } | {
 function actsAt(r: Room, seat: number): number {
   const p = r.seats[seat];
   const soon = r.changed + botPause(r.events);
-  if (!p || p.auto) return soon;
+  if (!p || p.auto || p.fresh) return soon;
   const out = r.timer ? r.from + turnTime(r) : Infinity;
   return p.here ? out : Math.max(soon, Math.min(out, p.since + HOLD));
 }
@@ -250,7 +253,7 @@ export function tick(r: Room, now: number, random: Random): boolean {
   const seat = w.find((s) => now >= actsAt(r, s));
   if (seat === undefined) return true;
   const p = r.seats[seat];
-  if (p?.here && !p.auto) {
+  if (p?.here && !p.auto && !p.fresh) {
     p.missed++;
     p.auto = p.missed >= 2;
   }
@@ -270,7 +273,7 @@ export function viewOf(r: Room, id: string, now: number): TableView {
     phase: r.state ? "playing" : "lobby",
     seats: r.seats.map((p) => ({ name: p?.name ?? null, here: p?.here ?? true, host: p !== null && p.id === r.host, auto: p?.auto ?? false, ready: p?.ready ?? true })),
     you, round: r.round, n: r.n, events: r.events,
-    view: r.state && ONLINE[r.game as GameId].rules.viewFor(r.state, you),
+    view: r.state && !r.seats[you]?.fresh ? ONLINE[r.game as GameId].rules.viewFor(r.state, you) : null,
     waiting: w, left: r.state && total ? Math.max(0, Math.min(total, over)) : null, total,
   };
 }

@@ -177,7 +177,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         buttons={buttons}
       >
         {v.phase === "bet" && <div className="stake" style={{ left: table.mine.x, top: table.mine.y }}><Chip />{amount(bet)}</div>}
-        {up.length > 0 && <div key={`d${v.hand}`} className="hand-tag" style={{ left: table.dealer.x, top: table.dealer.foot + 2, animationDelay: "0.4s", animationFillMode: "backwards" }}>{points(up)}</div>}
+        {up.length > 0 && <div key={`d${v.hand}`} className="hand-tag" style={{ left: table.dealer.x, top: table.dealer.foot + 2, animationDelay: "0.4s", animationFillMode: "backwards" }}>{r && up.length === all && isBlackjack({ cards: up, split: false }) ? t("blackjack") : points(up)}</div>}
         {v.turn && me.hands.length > 1 && (() => {
           const h = table.hands[v.turn.hand]!;
           return <div className="hand-ring" style={{ left: h.x, top: h.y, width: h.wide + 10, height: h.high + 10 }} />;
@@ -198,7 +198,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
             </div>
           );
         })}
-        {paid && r.insurance[ME] !== 0 && <div className="base-note" style={{ top: table.mine.y }}>{t("insurancePaid", signedAmount(r.insurance[ME]!))}</div>}
+        {paid && r.insurance[ME] !== 0 && <div className="base-note paid" style={{ top: table.mine.y }}>{t("insurancePaid", signedAmount(r.insurance[ME]!))}</div>}
         {paid && pace() > 0 && r.deltas[ME] !== 0 && (
           <Flights key={`f${v.hand}`} all={r.hands[ME]!.flatMap((o, i) => (o.won ? [o.won > 0 ? { from: table.dealer, to: table.hands[i]! } : { from: table.hands[i]!, to: table.dealer }] : []))} />
         )}

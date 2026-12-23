@@ -90,8 +90,13 @@ function AtTable({ code, name }: { code: string; name: string }) {
   useEffect(() => link.open(), [link]);
   const { table, session, lost, said, trouble } = line;
   const online = useMemo(() => (table && session ? { table, link, session, lost, said } : null), [table, link, session, lost, said]);
-  if (trouble && trouble !== "left")
-    return <Page title={code} back="#/online"><p className="problem">{t(({ gone: "tableGone", full: "tableFull", version: "oldVersion" } as const)[trouble])}</p></Page>;
+  if (trouble)
+    return (
+      <Page title={code} back="#/online">
+        <p className="problem">{t(({ gone: "tableGone", full: "tableFull", version: "oldVersion", elsewhere: "openElsewhere", left: "tableLeft" } as const)[trouble])}</p>
+        {trouble === "elsewhere" && <button className="gold" onClick={() => location.reload()}>{t("playHere")}</button>}
+      </Page>
+    );
   if (!table) return <Page title={code} back="#/online"><p className="waiting">{t(lost ? "reconnecting" : "connecting")}</p></Page>;
   if (online)
     return (
@@ -99,7 +104,31 @@ function AtTable({ code, name }: { code: string; name: string }) {
         <Suspense fallback={null} key={table.round}>{SCREENS.get(table.game)}</Suspense>
       </OnlineContext>
     );
+  if (table.phase === "playing")
+    return (
+      <Page title={lost ? t("reconnecting") : t(GAMES.find((g) => g.id === table.game)!.name)} back="#/online">
+        <Invite code={table.code} />
+        <Sitting table={table} />
+        <p className="waiting">{t("nextDeal")}</p>
+      </Page>
+    );
   return <Room table={table} link={link} lost={lost} />;
+}
+
+function Sitting({ table: { seats, you, game } }: { table: TableView }) {
+  const t = useWords();
+  const wide = ONLINE[game].rules.seats;
+  return (
+    <ol className="sitting">
+      {seats.map((s, i) => (
+        <li key={i} className={s.name ? (s.here ? "" : "dropped") : "empty"}>
+          <Avatar face={PLAYERS[i]!.face} />
+          <b>{s.name ?? t("bot")}</b>
+          <small>{s.name ? (!s.here ? t("away") : s.host ? t("hostTag") : i === you ? t("you") : "") : t(i < wide ? "botFills" : "sitsOut")}</small>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 // Before a game: who's here, and what to play.
@@ -124,15 +153,7 @@ function Room({ table, link, lost }: { table: TableView; link: OnlineTable; lost
       }
     >
       <Invite code={table.code} />
-      <ol className="sitting">
-        {seats.map((s, i) => (
-          <li key={i} className={s.name ? (s.here ? "" : "dropped") : "empty"}>
-            <Avatar face={PLAYERS[i]!.face} />
-            <b>{s.name ?? t("bot")}</b>
-            <small>{s.name ? (!s.here ? t("away") : s.host ? t("hostTag") : i === you ? t("you") : "") : t(i < wide ? "botFills" : "sitsOut")}</small>
-          </li>
-        ))}
-      </ol>
+      <Sitting table={table} />
       <fieldset disabled={!host || lost}>
         <div className="choice">
           <div className="choice-label">{t("chooseGame")}</div>
@@ -145,7 +166,7 @@ function Room({ table, link, lost }: { table: TableView; link: OnlineTable; lost
         <h3>{t("houseRules")}</h3>
         <HouseRules game={game} value={settings} onChange={(s) => set({ settings: s })} />
       </fieldset>
-      <button className="plain" onClick={() => { link.leave(); location.hash = "#/online"; }}>{t("leaveTable")}</button>
+      <button className="plain" disabled={lost} onClick={() => { link.leave(); location.hash = "#/online"; }}>{t("leaveTable")}</button>
     </Page>
   );
 }

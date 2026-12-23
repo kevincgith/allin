@@ -54,7 +54,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   const [stage, { W, H }] = useSize();
   const [given, setGiven] = useState(0);
   const [rushed, setRushed] = useState(0); // the hand being skipped through
-  const [size, setSize] = useState<number | null>(null); // a raise being chosen
+  const [sized, setSized] = useState<{ on: View; to: number } | null>(null); // a raise being chosen, this turn
   const before = useRef<{ bets: number[] }>({ bets: [] });
   const [swept, setSwept] = useState<{ key: string; seats: number[] }>({ key: "", seats: [] }); // whose bets just went in
   const { view: v, live, events } = useDirector(session, (e) => (rushed === session.view().hand ? 0 : hold(e)), (e, view) => {
@@ -111,6 +111,8 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
 
   // ---- Your turn
   const mine = v.turn === me && live;
+  const size = sized?.on === v ? sized.to : null;
+  const setSize = (to: number | null) => setSized(to === null ? null : { on: v, to });
   const top = Math.max(...v.bets, v.street === 0 && !r ? v.settings.blind : 0);
   const owed = Math.min(top - v.bets[me]!, v.chips[me]!);
   const pot = sum(v.put) + sum(v.bets);

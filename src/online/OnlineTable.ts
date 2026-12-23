@@ -1,11 +1,11 @@
 // This phone's line to an online table: joins, keeps the connection up, and
 // gives the game screens a Session like any other.
-import { type TableView, type ToPhone, type ToServer, VERSION } from "@allin/shared/online/protocol";
+import { CLOSED, type TableView, type ToPhone, type ToServer, VERSION } from "@allin/shared/online/protocol";
 import type { Session } from "../session/session";
 import { load, save } from "../store";
 import { SERVER } from "./server";
 
-export type Trouble = "gone" | "full" | "version" | "left";
+export type Trouble = "gone" | "full" | "version" | "elsewhere" | "left";
 export interface Line {
   table: TableView | null;
   session: Session<unknown, unknown, unknown> | null;
@@ -105,6 +105,7 @@ export class OnlineTable {
   };
 
   leave(): void {
+    if (this.ws?.readyState !== WebSocket.OPEN) return; // (or the seat would be kept, and its key lost)
     this.send({ t: "leave" });
     save(`table.${this.code}`, null);
     save("online.last", null);
@@ -132,6 +133,7 @@ export class OnlineTable {
   private again(): void {
     clearTimeout(this.timer);
     this.drop();
+    if (this.line.table) this.set({ lost: true });
     this.connect();
   }
 
@@ -149,8 +151,10 @@ export class OnlineTable {
       this.heard = Date.now();
       if (e.data !== "pong") this.take(JSON.parse(e.data) as ToPhone);
     });
-    ws.addEventListener("close", () => {
+    ws.addEventListener("close", (e) => {
       if (ws !== this.ws || this.line.trouble) return;
+      if (e.code === CLOSED.elsewhere) return this.over("elsewhere");
+      if (e.code === CLOSED.left) return this.over("left");
       this.set({ lost: true });
       this.timer = setTimeout(() => void this.retry(), Math.min(8000, 400 * 2 ** this.tries++));
     });
@@ -173,7 +177,7 @@ export class OnlineTable {
       save("online.last", { code: this.code, at: Date.now() });
     } else if (m.t === "table") {
       const { table } = m;
-      if (!table.view) this.game = null;
+      if (table.phase === "lobby" || !table.view) this.game = null;
       else if (this.game?.round === table.round) this.game.update(table);
       else this.game = new OnlineSession(table, this.send);
       this.set({ table, session: this.game, lost: false });

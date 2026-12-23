@@ -3,12 +3,11 @@
 // sockets hibernate, so a table where nothing's happening costs nothing.
 import { DurableObject } from "cloudflare:workers";
 import type { Random } from "@allin/shared/cards/deck";
-import { readMessage, type Refused, type ToPhone, VERSION } from "@allin/shared/online/protocol";
+import { CLOSED, readMessage, type Refused, type ToPhone, VERSION } from "@allin/shared/online/protocol";
 import { act, arrive, drop, due, newRoom, Refusal, type Room, tick, viewOf } from "@allin/shared/online/table";
 import type { Env } from "./index";
 
-const MAX_SOCKETS = 24; // everyone's, with a few reconnects overlapping
-const PER_PERSON = 3;
+const STRANGERS = 8; // sockets yet to say hello: one more, and the oldest goes
 const BURST = 20; // messages at once
 const PER_SECOND = 5;
 const HELLO = 10_000; // a socket that says nothing this long is closed
@@ -19,6 +18,7 @@ const PONG = "pong";
 
 interface Conn {
   person: string | null;
+  opened: number;
   at: number;
   tokens: number;
   said: number;
@@ -56,11 +56,11 @@ export class Table extends DurableObject<Env> {
 
   override async fetch(): Promise<Response> {
     if (!this.room) return new Response("no such table", { status: 404 });
-    const all = this.sockets();
-    if (all.length >= MAX_SOCKETS) return new Response("too many", { status: 503 });
+    const strangers = this.sockets().filter(([, c]) => !c.person).sort(([, a], [, b]) => a.opened - b.opened);
+    for (const [ws] of strangers.slice(0, Math.max(0, strangers.length - STRANGERS + 1))) ws.close(1008, "no hello");
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ person: null, at: Date.now(), tokens: BURST, said: 0 } satisfies Conn);
+    server.serializeAttachment({ person: null, opened: Date.now(), at: Date.now(), tokens: BURST, said: 0 } satisfies Conn);
     await this.wake();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -88,9 +88,10 @@ export class Table extends DurableObject<Env> {
         if (ws.readyState !== WebSocket.OPEN) return;
         if (!this.room) throw new Refusal("gone");
         if (!arrive(this.room, id, m.name, Date.now())) throw new Refusal("full");
-        const mine = this.sockets().filter(([, c]) => c.person === id).sort(([, a], [, b]) => a.at - b.at);
-        for (const [old] of mine.slice(0, Math.max(0, mine.length - PER_PERSON + 1))) old.close(1000, "opened elsewhere");
+        // One screen each: the newest. (The pages don't come back after these codes.)
+        const old = this.sockets().filter(([, c]) => c.person === id);
         ws.serializeAttachment({ ...conn, person: id });
+        for (const [o] of old) o.close(CLOSED.elsewhere, "opened elsewhere");
         this.send(ws, { t: "welcome", token });
       } else {
         const id = conn.person;
@@ -105,7 +106,7 @@ export class Table extends DurableObject<Env> {
         act(this.room, id, m, now, random);
         if (m.t === "leave") for (const [to, c] of this.sockets()) if (c.person === id) {
           to.serializeAttachment({ ...c, person: null });
-          to.close(1000, "left");
+          to.close(CLOSED.left, "left");
         }
       }
     } catch (e) {
@@ -142,13 +143,20 @@ export class Table extends DurableObject<Env> {
     const now = Date.now();
     for (const [ws, c] of this.sockets()) {
       const heard = Math.max(c.at, this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0);
-      if (now - heard > (c.person ? QUIET : HELLO)) {
+      if (c.person ? now - heard > QUIET : now - c.opened > HELLO) {
         ws.close(1000, "quiet");
         await this.gone(ws);
       }
     }
     const { room } = this;
     if (!room) return;
+    let lost = false;
+    // (After a restart, sockets may have gone without a word.)
+    const open = new Set(this.sockets().map(([, c]) => c.person));
+    for (const p of room.seats) if (p?.here && !open.has(p.id)) {
+      drop(room, p.id, now);
+      lost = true;
+    }
     const before = JSON.stringify([room.n, room.host, room.seats]);
     try {
       if (!tick(room, now, random)) {
@@ -163,7 +171,7 @@ export class Table extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(now + SWEEP);
       return;
     }
-    if (JSON.stringify([room.n, room.host, room.seats]) === before) return this.wake();
+    if (JSON.stringify([room.n, room.host, room.seats]) === before && !lost) return this.wake();
     this.tell();
     await this.saved();
   }

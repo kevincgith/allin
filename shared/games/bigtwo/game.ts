@@ -64,7 +64,8 @@ export interface State {
   hand: number; // 1 for the first
 }
 
-export interface View extends Omit<State, "hands"> {
+// (Not `owes`: it would tell everyone that seat still holds a higher card.)
+export interface View extends Omit<State, "hands" | "owes"> {
   seat: number | null;
   cards: Card[]; // this seat's own
   counts: number[];
@@ -181,7 +182,7 @@ export const bigTwo: Rules<Settings, State, Move, Event, View> = {
   },
 
   viewFor(s, seat) {
-    const { hands, ...open } = s;
+    const { hands, owes: _, ...open } = s;
     return { ...open, seat, cards: seat === null ? [] : hands[seat]!, counts: hands.map((h) => h.length), shown: s.result ? hands : null };
   },
 };

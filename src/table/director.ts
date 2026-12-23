@@ -47,6 +47,12 @@ export function useDirector<View, Move, Event>(
       if (document.hidden) catchUp();
       else if (timer === undefined) step();
     });
+    // (Anything that came between the first drawing and this.)
+    timer = setTimeout(() => {
+      const now = session.view();
+      if (!queue.length) setFrame((f) => (f.view === now ? f : { view: now, events: [] }));
+      step();
+    });
     document.addEventListener("visibilitychange", catchUp);
     return () => {
       stop();

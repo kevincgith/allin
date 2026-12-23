@@ -59,7 +59,8 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
     }, (open === OPEN.mine ? 750 : v.banker === me && open === OPEN.players ? 500 : 1000) * pace());
     return () => clearTimeout(timer);
   });
-  const [lifted, setLifted] = useState(false); // the last card, being peeked at
+  const [liftedIn, setLiftedIn] = useState(0); // the hand whose last card is being peeked at
+  const lifted = liftedIn === v.hand;
   const paid = over && open === OPEN.paid;
 
   const table = layoutTable(v, look.kind.size, W, H, open, look.show);
@@ -160,7 +161,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
             {signedAmount(r!.deltas[s]!)}
           </div>
         ))}
-        {over && open === OPEN.none && <Peel key={v.hand} card={v.cards.at(-1)!} {...table.last} onLift={setLifted} onOpen={() => { sounds.play(); turn(OPEN.mine); }} />}
+        {over && open === OPEN.none && <Peel key={v.hand} card={v.cards.at(-1)!} {...table.last} onLift={(up) => setLiftedIn(up ? v.hand : 0)} onOpen={() => { sounds.play(); turn(OPEN.mine); }} />}
         {pace() > 0 && <Flights key={`f${v.hand}`} all={flights} />}
       </GameTable>
       {menu && (
