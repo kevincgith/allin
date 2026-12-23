@@ -269,7 +269,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         buttons={buttons}
       >
         {table.slots.map((x) => <div key={x.left} className="slot faint" style={x} />)}
-        {!paid && pot > 0 && <div className="pot" style={{ left: table.pot.x, top: table.pot.y }}><Stack n={pot} w={20} high={6} />{t("pot", "")}<Count n={pot} /></div>}
+        {!paid && pot > 0 && <div className="pot" style={{ left: table.pot.x, top: table.pot.y }}><Stack n={pot} w={20} high={6} {...(table.low ? { most: 1 } : {})} />{t("pot", "")}<Count n={pot} /></div>}
         {[0, 1, 2, 3].map((s) => v.bets[s]! > 0 && <Bet key={`b${s}`} n={v.bets[s]!} at={betAt(s)} from={s === me ? table.bank ?? table.mine : table.seats[s]!} />)}
         {board.length > 0 && !v.folded[me] && (!r || showdown) && <div key={`m${handName(me)}`} className={`hand-tag big${paid && winners.includes(me) ? " good" : ""}`} style={{ left: table.tag.x, top: table.tag.y }}>{handName(me)}</div>}
         {showdown && up === 5 && others.filter((s) => r.shown[s]).map((s) => <div key={`n${s}`} className={`hand-tag${paid && winners.includes(s) ? " good" : ""}`} style={{ left: table.seats[s]!.x, top: table.foot[s]! + 1 }}>{handName(s)}</div>)}

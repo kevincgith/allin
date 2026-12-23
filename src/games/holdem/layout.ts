@@ -23,7 +23,7 @@ export function layoutTable(v: View, W: number, H: number, up: number, open: boo
   const controls = H - 8;
   const floor = controls - 106;
   // The board's top: nearer the middle where there's room to spare.
-  const from = under + (low ? 28 : 68 + Math.max(0, Math.min(50, (H - 720) * 0.32)));
+  const from = under + (low ? 38 : 68 + Math.max(0, Math.min(50, (H - 720) * 0.32)));
   const boardW = low ? Math.min(56, (floor - from) / CARD_RATIO) : Math.min((W - 50) / 5.25, (floor - from - 50) / 2.35 / CARD_RATIO, 84);
   const boardY = from + (boardW * CARD_RATIO) / 2;
   const left = low ? W * 0.34 : W / 2;
@@ -37,7 +37,7 @@ export function layoutTable(v: View, W: number, H: number, up: number, open: boo
   const part = (c: Card) => (win ? (win.has(c) ? { lifted: true } : { faded: true }) : {});
   row(5, left, boardW * 1.05).slice(0, up).forEach((x, i) => {
     const c = v.board[i]!;
-    cards.push({ id: `t${i}`, card: c, x, y: boardY, w: boardW, angle: 0, z: 20 + i, from: { ...deck, y: -80, w: boardW * 0.7 }, flips: true, delay: i < 3 ? i * 110 : 0, ...part(c) });
+    cards.push({ id: `t${i}`, card: c, x, y: boardY, w: boardW, angle: 0, z: 20 + i, from: { ...deck, x: low ? -boardW : W + boardW, w: boardW * 0.7 }, flips: true, delay: i < 3 ? i * 110 : 0, ...part(c) });
   });
   for (let s = 0; s < 4; s++) {
     const own = s === me;
@@ -57,7 +57,7 @@ export function layoutTable(v: View, W: number, H: number, up: number, open: boo
     shape: tableShape(W, controls, top - back, { dx: wide, dy: back }),
     bank: low || (W - mineW * 2.05) / 2 < 62 ? null : { x: (W - mineW * 2.05) / 4 + 2, y: mineY + (mineW * CARD_RATIO) / 2 },
     print: { left: left - boardW * 2.6 - 7, top: boardY - (boardW * CARD_RATIO) / 2 - 7, width: boardW * 5.2 + 14, height: boardW * CARD_RATIO + 14 },
-    pot: { x: left, y: low ? from - 13 : from - 19 },
+    pot: { x: low ? (W - wide) / 2 : left, y: low ? from - 13 : from - 19 },
     slots: row(5, left, boardW * 1.05).slice(up).map((x) => ({ left: x, top: boardY, width: boardW })),
     mine: { x: mineX, y: mineY },
     tag: { x: mineX, y: mineTop - (low ? 0 : 16) },

@@ -31,7 +31,10 @@ export function layoutTable(v: View, W: number, H: number, picked: readonly Card
     id: `k${i}`, card: v.kitty?.[i] ?? null, x, y: top.y, w: kw, angle: 0, z: 5 + i, turns: true, ...(bidding ? { from: middle, delay: 760 + i * 60 } : {}),
   }));
   // They come down to the landlord's hand.
-  const taken = v.landlord === me && !started ? hand.cards.map((c) => (v.kitty!.includes(c.card!) ? { ...c, from: { ...top, w: kw, angle: 0 }, delay: 500, lifted: true, y: c.y - hand.size * 0.2 } : c)) : hand.cards;
+  const taken = v.landlord === me && !started ? hand.cards.map((c) => {
+    const i = v.kitty!.indexOf(c.card!);
+    return i < 0 ? c : { ...c, from: kitty[i]!, emerges: true, delay: 500 + i * 70, lifted: true, y: c.y - hand.size * 0.2 };
+  }) : hand.cards;
 
   const backs: PlacedCard[] = v.result ? [] : [1, 2].flatMap((i) => {
     const s = (me + i) % 3;

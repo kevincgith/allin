@@ -17,7 +17,8 @@ interface Own {
 
 export const lookOf = (own: Own) => ({
   ...own,
-  saved: savedGame<State>(own.kind.id, 1),
-  prefs: kept(`${own.kind.id}.prefs`, () => ({ level: "normal" as Level, rules: { bidding: true, base: 20 } })),
+  saved: savedGame<State>(own.kind.id, 2),
+  // (A new name: bidding used to be how it started, and was kept for good.)
+  prefs: kept(`${own.kind.id}.prefs2`, () => ({ level: "normal" as Level, rules: { bidding: false, base: 20 } })),
 });
 export type Look = ReturnType<typeof lookOf>;

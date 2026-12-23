@@ -13,7 +13,7 @@ import { type TurnTime, useTurnTime } from "./clock";
 import { Compass, type CompassSpot, TurnRing } from "./Compass";
 import { Felt } from "./Felt";
 import { seatSize, type TableShape } from "./shape";
-import { CardLayer } from "./CardLayer";
+import { type Arrange, CardLayer } from "./CardLayer";
 import { Moment, type MomentInfo } from "./Moment";
 import type { PlacedCard } from "./place";
 
@@ -44,7 +44,7 @@ export function GameTable(p: {
   picked?: readonly number[];
   onPick?: (card: number, on: boolean) => void;
   onSwept?: () => void; // a slide across several cards has ended
-  onSwap?: (card: number, onto: number) => void; // dragged onto another
+  arrange?: Arrange; // cards are dragged about
   flash?: MomentInfo | null | false; // something worth a cheer
   seats: SeatInfo[];
   controls: number;
@@ -69,10 +69,11 @@ export function GameTable(p: {
   const said = online?.said;
   const tip = useTip(p.tips);
   const { me, others, face } = useSeats(p.seats.length + 1);
-  // (It has its say even if the game has moved on. What was already there when
-  // the table was opened isn't news.)
-  const [moment, setMoment] = useState<{ key?: string; show: MomentInfo | null }>({ key: p.flash ? p.flash.key : undefined, show: null });
-  if (p.flash && p.flash.key !== moment.key) setMoment({ key: p.flash.key, show: p.flash });
+  // (It has its say even if the game has moved on, but not over the next deal.
+  // What was already there when the table was opened isn't news.)
+  const [moment, setMoment] = useState<{ key?: string; deal: string | number; show: MomentInfo | null }>({ key: p.flash ? p.flash.key : undefined, deal: p.dealKey, show: null });
+  if (p.flash && p.flash.key !== moment.key) setMoment({ key: p.flash.key, deal: p.dealKey, show: p.flash });
+  else if (moment.deal !== p.dealKey) setMoment({ ...moment, deal: p.dealKey, show: null });
   const turn = p.turn ?? null;
   const time = useTurnTime(turn, me, p.turnKey ?? "");
   const ring = (s: number, time: TurnTime | null) => time?.seats.includes(s) && <TurnRing key={time.key} time={time} />;
@@ -91,7 +92,7 @@ export function GameTable(p: {
           <Felt shape={p.shape} />
           {p.printed}
           {p.compass && <Compass {...p.compass} turn={turn} time={time}>{p.compass.idle}</Compass>}
-          <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} onSwap={p.onSwap} />
+          <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} arrange={p.arrange} />
           {p.children}
           {moment.show && <Moment {...moment.show} key={moment.show.key} onDone={() => setMoment((m) => ({ ...m, show: null }))} />}
           {p.seats.map((s, i) => (

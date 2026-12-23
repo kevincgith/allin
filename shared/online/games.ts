@@ -45,7 +45,7 @@ const play = (x: Record<string, unknown>): { t: "play"; cards: Card[] } | { t: "
 const bank = (rules: typeof samgong, bots: typeof samgongBots): Entry<never, BankState, BankMove, never, never> => ({
   rules: rules as never,
   bots: bots as never,
-  settings: { bidding: true, base: 20 },
+  settings: { bidding: false, base: 20 },
   options: { bidding: either, base: BASES },
   readMove: (x) => ((x.t === "bid" || x.t === "stake") && whole(x.n) ? { t: x.t, n: x.n } : null),
   waiting: (s) => (s.phase === "over" ? [] : s.phase === "bid" ? missing(s.bids) : missing(s.stakes).filter((i) => i !== s.banker)),

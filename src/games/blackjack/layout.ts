@@ -21,7 +21,7 @@ export function layoutTable(v: View, seat: number, W: number, H: number, shown: 
   const cards: PlacedCard[] = [];
   const place = (id: string, faces: (number | null)[], x: number, y: number, room: number, w: number, z: number, wait: (i: number) => number, from: (i: number) => Spot) => {
     const step = faces.length < 2 ? 0 : Math.min(w * 0.52, (room - w) / (faces.length - 1));
-    row(faces.length, x, step).forEach((cx, i) => cards.push({ id: `${id}-${i}`, card: faces[i]!, x: cx, y, w, angle: 0, z: z + i, turns: true, flips: true, from: from(i), delay: wait(i) }));
+    row(faces.length, x, step).forEach((cx, i) => cards.push({ id: `${id}-${i}`, card: faces[i]!, x: cx, y, w, angle: 0, z: z + i, turns: true, flips: true, from: from(i), emerges: true, delay: wait(i) }));
     return step * (faces.length - 1) + w;
   };
 

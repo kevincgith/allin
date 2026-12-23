@@ -112,6 +112,20 @@ Try it: `npm run server` beside `npm run dev`. Deploy: `npm run deploy --workspa
   reminder: nothing is ever played for you.
 - Sizes of text, corners and times come from the short list of variables at the top of `app.css`.
 
+## Arranging by hand
+
+`CardLayer` takes `arrange` where cards are moved about (十三張): a card follows
+the finger with any others picked along with it, and it says whose place it's
+over. The screen lays the table out as it would be, so the rest make room and
+the rows are named before anything is let go. `src/games/thirteen/rows.ts` works
+out which cards leave a row when others are sent to it.
+
+## The banker games
+
+三公 and 牛牛 go as at a real table: the bank passes round, stakes are placed,
+then the cards come. Bidding for the bank with cards seen (搶莊) is a house rule;
+only there do bot levels differ, since otherwise nobody knows anything.
+
 ## Moments, sounds and scores
 - `table/Moment.tsx` calls out big things: a call, a bomb, a sweep, an all-in, a blackjack, a win. A game passes
   `flash` with a key; each key is shown once, a tap ends it, and losing has none.

@@ -31,7 +31,7 @@ export function layoutTable(v: View, rows: Rows, W: number, H: number, picked: r
   // Yours: as large as fits between theirs and the buttons.
   const controls = H - 8;
   const quick = !low && !short && !v.mine && !v.result; // room for ready-made layouts
-  const foot = !low && !short ? 154 : 106;
+  const foot = !low && !short ? 170 : 106;
   const from = low ? 14 : under + (tiny ? 14 : short ? 26 : 32);
   const label = low ? 6 : short ? 20 : 25; // above each row
   const room = (controls - foot - from) / 3 - label;

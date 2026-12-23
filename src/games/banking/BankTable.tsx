@@ -16,7 +16,7 @@ import { useSize } from "../../table/useSize";
 import { amount, signedAmount } from "../../ui/amount";
 import { Count } from "../../ui/Count";
 import { Bet, Chip, Flights } from "../../ui/Chips";
-import { GameMenu } from "../../ui/GameMenu";
+import { GameMenu, type Level } from "../../ui/GameMenu";
 import { useSeats } from "../../ui/seats";
 import { BankRules } from "../rules";
 import { layoutTable, OPEN } from "./layout";
@@ -173,7 +173,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
             <Count n={r!.deltas[s]!} from={0} signed />
           </div>
         ))}
-        {over && open === OPEN.none && <Peel key={v.hand} card={v.cards.at(-1)!} {...table.last} onLift={(up) => setLiftedIn(up ? v.hand : 0)} onOpen={() => { sounds.flip(); turn(OPEN.mine); }} />}
+        {over && open === OPEN.none && <Peel key={v.hand} after={v.settings.bidding ? 0.55 : 0.55 + look.kind.size * 0.09} card={v.cards.at(-1)!} {...table.last} onLift={(up) => setLiftedIn(up ? v.hand : 0)} onOpen={() => { sounds.flip(); turn(OPEN.mine); }} />}
         {pace() > 0 && <Flights key={`f${v.hand}`} all={flights} />}
       </GameTable>
       {menu && (
@@ -182,14 +182,13 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
             <>
               {look.how(t)}
               <h3>{t("banker")}</h3>
-              <p>{t("bank1")}</p>
-              <p>{t("bank2")}</p>
+              {v.settings.bidding ? <><p>{t("bank1")}</p><p>{t("bank2")}</p></> : <p>{t("bankTurn")}</p>}
               <p>{t("bank3")}</p>
               <p>{t("chipsNote")}</p>
             </>
           }
-          level={p.level}
-          onLevel={(level) => prefs.set({ level })}
+          // (With nothing seen before staking, all bots are alike.)
+          {...(p.rules.bidding ? { level: p.level, onLevel: (level: Level) => prefs.set({ level }) } : {})}
           rules={<BankRules value={p.rules} onChange={(r) => prefs.set({ rules: { ...p.rules, ...r } })} />}
           onNewGame={onNewGame}
           onClose={() => setMenu(false)}

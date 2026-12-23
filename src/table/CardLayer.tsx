@@ -45,6 +45,7 @@ const TableCard = memo(function TableCard({ p, size, ms }: { p: PlacedCard; size
     const lead = el.closest(".stage")?.querySelector(".leaving") ? LEAVE * pace() : 0;
     const delay = (p.delay ?? 0) + lead;
     el.style.setProperty("--flip", `${Math.round(delay + ms * 0.62)}ms`);
+    if (p.emerges && delay) el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay });
     const spin = p.z % 2 ? 28 : -22;
     el.animate([{ transform: transform({ ...p.from, angle: p.from.angle + spin }, size) }, { transform: transform(p, size) }], { duration: ms, delay, easing: EASE, fill: "backwards" });
     carry(el, ms, delay);
@@ -79,14 +80,21 @@ const cardAt = (x: number, y: number): number | null => {
   return at === undefined ? null : Number(at);
 };
 
+// Where cards are arranged by hand: a card follows the finger, with any
+// others picked along with it. `at` is the card whose place it's over.
+export interface Arrange {
+  over: (cards: readonly number[], at: number | null) => void;
+  drop: (cards: readonly number[], at: number | null) => void;
+}
+interface Drag { x: number; y: number; card: number; all: readonly number[]; els: HTMLElement[]; places: PlacedCard[]; left: number; top: number; last: number; tilt: number; moved: boolean; at: number | null }
+
 // All the cards on a table. They only ever get new places, never new
 // parents, so any card can move from anywhere to anywhere. Tap a card to
 // pick it, or slide across several: the first one touched says whether the
-// rest are picked or put back, and a slide may start beside the hand. Where
-// cards swap places instead, a card follows the finger till it's let go.
-export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined; onSwap?: ((card: number, onto: number) => void) | undefined }) {
+// rest are picked or put back, and a slide may start beside the hand.
+export function CardLayer({ cards, size, ms, picked, onPick, onSwept, arrange }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined; arrange?: Arrange | undefined }) {
   const slide = useRef<{ x: number; y: number; on: boolean | null; last: number | null; picked: number } | null>(null);
-  const drag = useRef<{ x: number; y: number; card: number; el: HTMLElement; last: number; tilt: number; over: Element | null } | null>(null);
+  const drag = useRef<Drag | null>(null);
   const layer = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = layer.current!;
@@ -95,18 +103,43 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: 
       if (performance.now() - born > 600) gather(el);
     };
   }, []);
-  const drop = (x: number, y: number) => {
+  // The place under the finger, from where the cards lay when it set off
+  // (they make room as it goes), with some reach beyond each.
+  const placeAt = (d: Drag, x: number, y: number): number | null => {
+    let [best, near] = [null as number | null, Infinity];
+    for (const p of d.places) {
+      const [dx, dy] = [Math.abs(x - d.left - p.x) / p.w, Math.abs(y - d.top - p.y) / (p.w * CARD_RATIO)];
+      if (dx < 1.7 && dy < 0.62 && dx + dy * 3 < near) [best, near] = [p.card, dx + dy * 3];
+    }
+    return best;
+  };
+  const carryTo = (x: number, y: number) => {
+    const d = drag.current!;
+    const [dx, dy] = [x - d.x, y - d.y];
+    if (!d.moved && Math.hypot(dx, dy) < 9) return;
+    if (!d.moved) for (const el of d.els) el.classList.add("held");
+    d.moved = true;
+    // It leans into the way it's going.
+    d.tilt = d.tilt * 0.8 + Math.max(-14, Math.min(14, (x - d.last) * 1.6)) * 0.2;
+    d.last = x;
+    for (const el of d.els) {
+      el.style.translate = `${dx}px ${dy}px`;
+      el.style.rotate = `${d.tilt.toFixed(1)}deg`;
+    }
+    const at = placeAt(d, x, y);
+    if (at !== d.at) arrange!.over(d.all, (d.at = at));
+  };
+  const drop = (x: number, y: number, off = false) => {
     const d = drag.current!;
     drag.current = null;
-    const [dx, dy] = [x - d.x, y - d.y];
-    const onto = cardAt(x, y);
-    d.el.classList.remove("held");
-    d.over?.classList.remove("target");
-    d.el.style.translate = d.el.style.rotate = "";
-    if (Math.hypot(dx, dy) < 9) return onPick(d.card, !picked.includes(d.card));
-    // From the finger to wherever it now belongs.
-    if (ms) d.el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 260, easing: SPRING });
-    if (onto !== null && onto !== d.card) onSwap!(d.card, onto);
+    for (const el of d.els) {
+      el.classList.remove("held");
+      el.style.translate = el.style.rotate = "";
+      // From the finger to wherever it now belongs.
+      if (ms && d.moved) el.animate([{ translate: `${x - d.x}px ${y - d.y}px` }, { translate: "0 0" }], { duration: 260, easing: EASE });
+    }
+    if (d.moved) arrange!.drop(d.all, off ? null : d.at);
+    else if (!off) onPick(d.card, !picked.includes(d.card));
   };
   const touch = (x: number, y: number) => {
     const s = slide.current!;
@@ -127,11 +160,15 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: 
       className="card-layer"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
-        if (onSwap) {
+        if (arrange) {
           const el = (e.target as Element).closest<HTMLElement>("[data-card]");
-          if (!el) return;
+          if (!el || drag.current) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { x: e.clientX, y: e.clientY, card: Number(el.dataset.card), el, last: e.clientX, tilt: 0, over: null };
+          const card = Number(el.dataset.card);
+          const all = picked.includes(card) ? picked : [card];
+          const { left, top } = e.currentTarget.getBoundingClientRect();
+          const els = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-card]")].filter((x) => all.includes(Number(x.dataset.card)));
+          drag.current = { x: e.clientX, y: e.clientY, card, all, els, places: cards.filter((p) => p.tap), left, top, last: e.clientX, tilt: 0, moved: false, at: null };
           el.classList.add("held");
           return;
         }
@@ -139,20 +176,7 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: 
         touch(e.clientX, e.clientY);
       }}
       onPointerMove={(e) => {
-        const d = drag.current;
-        if (d) {
-          d.el.style.translate = `${e.clientX - d.x}px ${e.clientY - d.y}px`;
-          // It leans into the way it's going, and shows what it would swap with.
-          d.tilt = d.tilt * 0.8 + Math.max(-14, Math.min(14, (e.clientX - d.last) * 1.6)) * 0.2;
-          d.last = e.clientX;
-          d.el.style.rotate = `${d.tilt.toFixed(1)}deg`;
-          const over = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-card]") ?? null;
-          if (over !== d.over) {
-            d.over?.classList.remove("target");
-            over?.classList.add("target");
-            d.over = over;
-          }
-        }
+        if (drag.current) return carryTo(e.clientX, e.clientY);
         const s = slide.current;
         if (!s) return;
         // Every card on the way, however fast the finger went.
@@ -162,8 +186,12 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: 
         s.x = e.clientX;
         s.y = e.clientY;
       }}
-      onPointerUp={(e) => (drag.current ? drop(e.clientX, e.clientY) : end())}
-      onPointerCancel={() => (drag.current ? drop(drag.current.x, drag.current.y) : end())}
+      onPointerUp={(e) => {
+        if (!drag.current) return end();
+        carryTo(e.clientX, e.clientY);
+        drop(e.clientX, e.clientY);
+      }}
+      onPointerCancel={(e) => (drag.current ? drop(e.clientX, e.clientY, true) : end())}
       onPointerLeave={end}
     >
       {[...cards].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => (

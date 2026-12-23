@@ -77,7 +77,7 @@ export function BankRules({ value: v, onChange }: Props<{ bidding: boolean; base
   const t = useWords();
   return (
     <>
-      <Choice label={t("bankRule")} note={t("bankNote")} value={v.bidding} options={[[true, t("bidding")], [false, t("inTurn")]]} onChange={(bidding) => onChange({ bidding })} />
+      <Choice label={t("bankRule")} note={t("bankNote")} value={v.bidding} options={[[false, t("inTurn")], [true, t("bidding")]]} onChange={(bidding) => onChange({ bidding })} />
       <Choice label={t("baseRule")} value={String(v.base)} options={BASES.map((n) => [String(n), amount(n)] as const)} onChange={(n) => onChange({ base: Number(n) })} />
     </>
   );

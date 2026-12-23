@@ -22,6 +22,7 @@ import { useSeats } from "../../ui/seats";
 import { Icon } from "../../ui/ui";
 import { ThirteenRules } from "../rules";
 import { layoutTable, show } from "./layout";
+import { canSend, send, swapped } from "./rows";
 
 const saved = savedGame<State>("thirteen", 1);
 const prefs = kept("thirteen.prefs", () => ({ level: "normal" as Level, rules: DEFAULT_SETTINGS }));
@@ -56,27 +57,33 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   const [mine, setMine] = useState<{ hand: number; rows: Rows; by: "rank" | "suit" }>(() => ({ hand: v.hand, rows: sorted(v.cards, "rank"), by: "rank" }));
   const now = mine.hand === v.hand ? mine : { hand: v.hand, rows: sorted(v.cards, "rank"), by: "rank" as const };
   const rows = v.mine?.rows ?? now.rows;
-  const [picked, setPicked] = useState<Card | null>(null);
+  const [picked, setPicked] = useState<readonly Card[]>([]);
+  const [held, setOver] = useState<{ cards: readonly Card[]; at: Card } | null>(null); // held over a place
   const hinted = useRef({ hand: 0, at: 0 });
   const ways = useMemo(() => (v.mine ? [] : suggest(v.cards, 5)), [v.mine, v.cards]);
-  const swap = (a: Card, b: Card) => {
+  // One card takes the place it's held over; several go to that row.
+  const moved = (cards: readonly Card[], at: Card): Rows => (cards.length > 1 ? send(rows, cards, rows.findIndex((r) => r.includes(at))) : swapped(rows, cards[0]!, at));
+  const change = (to: Rows) => {
+    if (plain(to) === plain(rows)) return;
     sounds.play();
-    setPicked(null);
-    setMine({ ...now, rows: now.rows.map((r) => r.map((c) => (c === a ? b : c === b ? a : c))) as Rows });
+    setPicked([]);
+    setMine({ ...now, rows: to.map((r, i) => (r.join() === rows[i]!.join() ? r : show(r))) as Rows });
   };
   const auto = () => {
     if (hinted.current.hand !== v.hand) hinted.current = { hand: v.hand, at: 0 };
     sounds.play();
-    setPicked(null);
+    setPicked([]);
     setMine({ ...now, rows: ways[hinted.current.at++ % ways.length]!.rows.map(show) as Rows });
   };
   const plain = (r: Rows) => r.map((x) => [...x].sort((a, b) => a - b).join()).join("/");
   const lay = (to: Rows) => {
     sounds.play();
-    setPicked(null);
+    setPicked([]);
     setMine({ ...now, rows: to.map(show) as Rows });
   };
-  const values = rows.map(pokerValue);
+  // (The others make room, and each row is named, as it would be.)
+  const shown = held && !v.mine ? moved(held.cards, held.at) : rows;
+  const values = shown.map(pokerValue);
   const good = inOrder(rows);
   const gift = useMemo(() => (v.settings.specials && !v.mine ? special(v.cards) : null), [v]);
 
@@ -101,11 +108,20 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
 
   // The best few by name, front row first: only the best of any one name.
   const named = [...ways.reduce((all, w) => {
-    const text = w.rows.map((x) => t(NAMES[pokerKind(pokerValue(x))])).join(" / ");
-    return all.has(text) ? all : all.set(text, w);
-  }, new Map<string, (typeof ways)[number]>())].slice(0, 3);
-  const table = layoutTable(v, rows, W, H, picked === null ? [] : [picked], open);
-  const picks = <Quick all={named.map(([text, w]) => ({ key: text, text, on: plain(w.rows) === plain(rows), pick: () => lay(w.rows) }))} />;
+    const text = w.rows.map((x) => t(NAMES[pokerKind(pokerValue(x))]));
+    return all.has(text.join()) ? all : all.set(text.join(), { rows: w.rows, text });
+  }, new Map<string, { rows: Rows; text: string[] }>())].slice(0, 3);
+  const table = layoutTable(v, shown, W, H, picked, open);
+  if (held) {
+    // What the finger holds stays its own until it's let go.
+    const before = layoutTable(v, rows, W, H, picked, open).cards;
+    table.cards = table.cards.map((c) => (c.tap && held.cards.includes(c.card!) ? before.find((b) => b.id === c.id)! : c));
+  }
+  const picks = picked.length ? (
+    <Quick key="send" even={table.quick} all={ROWS.map((r, i) => ({ key: r, text: t(r), off: !canSend(rows, picked, i), pick: () => change(send(rows, picked, i)) }))} />
+  ) : (
+    <Quick key="ways" even={table.quick} all={named.map(([key, w]) => ({ key, text: w.text, on: plain(w.rows) === plain(rows), pick: () => lay(w.rows) }))} />
+  );
   let status = "";
   if (over) status = v.mine?.special ? t(v.mine.special) : r.homeRun !== null ? t("sweepsAll", name(r.homeRun)) : [0, 1, 2, 3]
     .map((by) => [by, r.guns.filter((g) => g[0] === by).map((g) => name(g[1]))] as const)
@@ -113,12 +129,13 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     .map(([by, at]) => t("sweptBy", name(by), at.join(t("comma")))).join(" · ");
   else if (r) status = open < 3 ? t(ROWS[Math.max(0, open - 1)]!) : "";
   else if (v.mine) status = t("waitOthers");
+  else if (picked.length) status = t("sendTo");
   else if (!good) status = t("outOfOrder");
   else if (gift) status = t("haveSpecial", t(gift.kind));
-  else status = t(picked === null ? "arrange" : "swapWith");
+  else status = t("arrange");
   // (On a small phone, in place of the words, unless those say more.)
   const asDealt = plain(rows) === plain(sorted(v.cards, now.by));
-  const instead = !table.quick && !r && !v.mine && (good || asDealt) && !gift && picked === null && picks;
+  const instead = !table.quick && !r && !v.mine && (picked.length > 0 || ((good || asDealt) && !gift)) && picks;
   const rule = (change: Partial<Settings>) => prefs.set({ rules: { ...p.rules, ...change } });
 
   return (
@@ -131,14 +148,18 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         dealKey={v.hand}
         cards={table.cards}
         size={W && Math.max(table.size, 1)}
-        picked={picked === null ? [] : [picked]}
-        onPick={(c) => {
+        picked={picked}
+        onPick={(c, on) => {
           sounds.pick();
-          if (picked === null) setPicked(c);
-          else if (picked === c) setPicked(null);
-          else swap(picked, c);
+          setPicked(on ? [...picked, c] : picked.filter((x) => x !== c));
         }}
-        onSwap={swap}
+        arrange={{
+          over: (cards, at) => setOver(at === null ? null : { cards, at }),
+          drop(cards, at) {
+            setOver(null);
+            if (at !== null && !v.mine) change(moved(cards, at));
+          },
+        }}
         flash={over && r.deltas[me]! > 0 ? { key: `w${v.hand}`, kind: "win" } : open === 4 && !!r?.guns.length && { key: `sweep${v.hand}`, text: t(r.homeRun !== null ? "homeRunCall" : "gun"), kind: "sweep" }}
         seats={others.map((s) => ({
           ...table.seats[s]!,
@@ -172,7 +193,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
                 disabled={!!v.mine}
                 onClick={() => {
                   const by = now.by === "rank" ? "suit" : "rank";
-                  setPicked(null);
+                  setPicked([]);
                   setMine({ hand: v.hand, rows: sorted(v.cards, by), by });
                 }}
               >

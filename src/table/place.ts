@@ -13,6 +13,7 @@ export interface PlacedCard extends Spot {
   card: Card | null; // null: face down
   z: number;
   from?: Spot; // where it first appears from
+  emerges?: boolean; // not seen till it sets off
   delay?: number; // ms, for cards that arrive one after another
   flips?: boolean; // dealt face down, and turned up as it lands
   opacity?: number;

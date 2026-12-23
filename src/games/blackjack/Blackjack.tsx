@@ -200,7 +200,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         buttons={buttons}
       >
         {v.phase === "bet" && <div className="stake" style={{ left: table.mine.x, top: table.mine.y }}><Stack key={bet} n={bet} w={34} high={8} /><Count n={bet} /></div>}
-        {up.length > 0 && <div key={`d${v.hand}`} className="hand-tag" style={{ left: table.dealer.x, top: table.dealer.foot + 2, animationDelay: "0.4s", animationFillMode: "backwards" }}>{r && up.length === all && isBlackjack({ cards: up, split: false }) ? t("blackjack") : points(up)}</div>}
+        {up.length > 0 && <div key={`d${v.hand}`} className="hand-tag" style={{ left: table.dealer.x, top: table.dealer.foot + 2, animationDelay: `${0.5 * pace()}s`, animationFillMode: "backwards" }}>{r && up.length === all && isBlackjack({ cards: up, split: false }) ? t("blackjack") : points(up)}</div>}
         {v.turn && me.hands.length > 1 && (() => {
           const h = table.hands[v.turn.hand]!;
           return <div className="hand-ring" style={{ left: h.x, top: h.y, width: h.wide + 10, height: h.high + 10 }} />;
@@ -212,7 +212,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           const text = o ? t(SAYS[o.outcome]) : gone ? t("bust") : isBlackjack(hand) ? t("blackjack") : points(hand.cards);
           return (
             <div key={`t${v.hand}-${i}`}>
-              <div key={text} className={`hand-tag${me.hands.length < 3 ? " big" : ""}${(o && o.won > 0) || isBlackjack(hand) ? " good" : ""}`} style={{ left: h.x, top: h.y - h.high / 2 - 18 }}>{text}</div>
+              <div key={text} className={`hand-tag${me.hands.length < 3 ? " big" : ""}${(o && o.won > 0) || isBlackjack(hand) ? " good" : ""}`} style={{ left: h.x, top: h.y - h.high / 2 - 18, animationDelay: `${o ? 0 : (hand.cards.length > 2 || hand.split ? 0.35 : 0.65) * pace()}s`, animationFillMode: "backwards" }}>{text}</div>
               {o && o.won !== 0 ? (
                 <div className={`score-tag${o.won > 0 ? " up" : ""}`} style={{ left: h.x, top: foot(h) + 2 }}><Count n={o.won} from={0} signed /></div>
               ) : (
