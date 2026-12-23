@@ -185,7 +185,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           acting: v.turn === s,
           dim: v.folded[s]!,
           tag: v.button === s ? "D" : undefined,
-          call: spoke?.t === "act" && spoke.seat === s ? t(ACTS[spoke.act]) : undefined,
+          call: spoke?.t === "act" && spoke.seat === s && !v.result?.shown[s] ? t(ACTS[spoke.act]) : undefined,
         }))}
         controls={table.controls}
         status={status}
