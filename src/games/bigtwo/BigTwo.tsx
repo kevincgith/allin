@@ -14,10 +14,12 @@ import { tidy } from "../../table/tidy";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { GameMenu, OnOff } from "../../ui/GameMenu";
-import { ME, PLAYERS, signed } from "../../ui/players";
+import { signed } from "../../ui/players";
+import { useSeats } from "../../ui/seats";
 import { Result } from "../../ui/Result";
-import { Choice, Icon } from "../../ui/ui";
+import { Icon } from "../../ui/ui";
 import { HowToPlay } from "./HowToPlay";
+import { BigTwoRules } from "../rules";
 import { layoutTable } from "./layout";
 
 const saved = savedGame<State>("bigtwo", 2);
@@ -30,6 +32,7 @@ export default function BigTwo() {
 
 function Table({ session, onNewGame }: { session: Session<View, Move, Event>; onNewGame: () => void }) {
   const t = useWords();
+  const { me, others, name, face } = useSeats(4);
   const p = prefs.use();
   settings.use();
   const [menu, setMenu] = useState(false);
@@ -40,12 +43,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     if (has(e, "dealt")) sounds.deal();
     if (has(e, "played")) sounds.play();
     if (has(e, "passed")) sounds.pass();
-    if (view.result) sounds[view.result.winner === ME ? "win" : "lose"]();
-    else if (view.turn === ME) sounds.turn();
+    if (view.result) sounds[view.result.winner === me ? "win" : "lose"]();
+    else if (view.turn === me) sounds.turn();
   });
 
   // ---- Your move
-  const mine = live && !v.result && v.turn === ME;
+  const mine = live && !v.result && v.turn === me;
   const chosen = useMemo(() => picked.filter((c) => v.cards.includes(c)), [picked, v.cards]);
   const legal = useMemo(() => (mine ? legalHands(v, v.cards) : []), [mine, v]);
   const hand = classify(chosen, v.settings);
@@ -73,11 +76,11 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   let status = "";
   let warn = false;
   if (v.result) status = "";
-  else if (!mine) status = v.turn === ME ? "" : t("thinking", t(PLAYERS[v.turn]!.name));
+  else if (!mine) status = v.turn === me ? "" : t("thinking", name(v.turn));
   else if (wrong === "size") status = t("size", v.top!.cards.length);
   else if (wrong) status = t(wrong);
-  else if (ready && fallsShort(v, ME, v.cards, chosen)) [status, warn] = [t("owesPlay"), true];
-  else if (!chosen.length && fallsShort(v, ME, v.cards, null)) [status, warn] = [t("owesPass"), true];
+  else if (ready && fallsShort(v, me, v.cards, chosen)) [status, warn] = [t("owesPlay"), true];
+  else if (!chosen.length && fallsShort(v, me, v.cards, null)) [status, warn] = [t("owesPass"), true];
   else if (ready) status = t(hand.kind);
   else status = t(v.mustPlay !== null ? "leadThree" : !v.top ? "yourLead" : stuck ? "nothingBeats" : "beatThis");
 
@@ -105,10 +108,10 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         onSwept={() => mine && setPicked((was) => tidy(was, (c) => legalHands(v, c), v.top?.cards.length ?? 0))}
         flash={flash}
         above={p.counter && H >= 560 && <Counter left={left} />}
-        seats={[1, 2, 3].map((s) => ({
+        seats={others.map((s) => ({
           ...table.seats[s]!,
-          face: PLAYERS[s]!.face,
-          name: t(PLAYERS[s]!.name),
+          face: face(s),
+          name: name(s),
           points: signed(v.scores[s]!),
           count: v.counts[s]!,
           few: v.counts[s]! <= 2,
@@ -120,7 +123,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         tone={warn ? "warn" : mine ? "mine" : undefined}
         you={
           <span className="plate">
-            {t("you")} <em>{signed(v.scores[ME]!)}</em>
+            {t("you")} <em>{signed(v.scores[me]!)}</em>
           </span>
         }
         onMenu={() => setMenu(true)}
@@ -145,8 +148,8 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
       />
       {r && live && (
         <Result
-          title={r.winner === ME ? t("youWin") : t("wins", t(PLAYERS[r.winner]!.name))}
-          rows={PLAYERS.map((_, s) => ({
+          title={r.winner === me ? t("youWin") : t("wins", name(r.winner))}
+          rows={[0, 1, 2, 3].map((s) => ({
             seat: s,
             note: r.paidFor === s ? t("paidForAll") : s === r.winner ? t("out") : t("cardsLeft", r.left[s]!),
             cards: [...v.shown![s]!].sort(byValue),
@@ -154,7 +157,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
             total: v.scores[s]!,
             won: s === r.winner,
           }))}
-          onNext={() => session.nextHand()}
+          session={session}
         />
       )}
       {menu && (
@@ -168,16 +171,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
               <OnOff label={t("autoPass")} note={t("autoPassNote")} value={p.autoPass} onChange={(autoPass) => prefs.set({ autoPass })} />
             </>
           }
-          rules={
-            <>
-              <Choice label={t("straightsRule")} value={p.rules.straights} options={[["two", "A2345"], ["ace", "10JQKA"]]} onChange={(straights) => rule({ straights })} />
-              <Choice label={t("flushesRule")} value={p.rules.flushes} options={[["suit", t("bySuit")], ["rank", t("byRank")]]} onChange={(flushes) => rule({ flushes })} />
-              <Choice label={t("leadRule")} value={p.rules.lead} options={[["winner", t("winner")], ["threeOfDiamonds", t("threeOfDiamonds")]]} onChange={(lead) => rule({ lead })} />
-              <Choice label={t("passingRule")} value={p.rules.passing} options={[["again", t("canReturn")], ["out", t("isOut")]]} onChange={(passing) => rule({ passing })} />
-              <OnOff label={t("multiplyRule")} value={p.rules.multiply} onChange={(multiply) => rule({ multiply })} />
-              <OnOff label={t("topCardRule")} note={t("topCardNote")} value={p.rules.topCard} onChange={(topCard) => rule({ topCard })} />
-            </>
-          }
+          rules={<BigTwoRules value={p.rules} onChange={rule} />}
           onNewGame={onNewGame}
           onClose={() => setMenu(false)}
         />

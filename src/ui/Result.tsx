@@ -3,7 +3,10 @@ import type { Card } from "@allin/shared/cards/card";
 import { CardFace } from "../cards/PlayingCard";
 import { useWords } from "../i18n";
 import { Avatar } from "./Avatar";
-import { PLAYERS, signed } from "./players";
+import { NextHand } from "../table/NextHand";
+import type { Session } from "../session/session";
+import { signed } from "./players";
+import { useSeats } from "./seats";
 import { Sheet } from "./ui";
 
 export interface ResultRow {
@@ -16,24 +19,23 @@ export interface ResultRow {
 }
 
 // How a hand came out, best first, and on to the next.
-export function Result({ title, about, rows, onNext }: { title: string; about?: ReactNode; rows: ResultRow[]; onNext: () => void }) {
+export function Result({ title, about, rows, session }: { title: string; about?: ReactNode; rows: ResultRow[]; session: Pick<Session<unknown, never, unknown>, "nextHand"> }) {
   const t = useWords();
+  const { name, face } = useSeats(rows.length);
   return (
     <div className="result">
       <Sheet
         title={title}
         foot={
-          <button className="gold" onClick={onNext}>
-            {t("nextHand")}
-          </button>
+          <NextHand session={session} />
         }
       >
         {about && <p className="result-about">{about}</p>}
         {[...rows].sort((a, b) => b.points - a.points).map((r) => (
           <div key={r.seat} className={`score-row${r.won ? " won" : ""}`}>
-            <Avatar face={PLAYERS[r.seat]!.face} />
+            <Avatar face={face(r.seat)} />
             <div className="who">
-              <b>{t(PLAYERS[r.seat]!.name)}</b>
+              <b>{name(r.seat)}</b>
               <small>{r.note}</small>
             </div>
             <div className={`mini${r.cards.length > 7 ? " many" : ""}`}>

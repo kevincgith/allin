@@ -9,13 +9,16 @@ import type { Session } from "../../session/session";
 import { kept, pace, savedGame, settings } from "../../settings";
 import { useDirector } from "../../table/director";
 import { GameTable } from "../../table/GameTable";
+import { NextHand } from "../../table/NextHand";
 import { sounds } from "../../table/sound";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { Example } from "../../ui/Example";
-import { GameMenu, OnOff } from "../../ui/GameMenu";
-import { ME, PLAYERS, signed } from "../../ui/players";
+import { GameMenu } from "../../ui/GameMenu";
+import { signed } from "../../ui/players";
+import { useSeats } from "../../ui/seats";
 import { Icon } from "../../ui/ui";
+import { ThirteenRules } from "../rules";
 import { layoutTable, show } from "./layout";
 
 const saved = savedGame<State>("thirteen", 1);
@@ -37,6 +40,7 @@ export default function Thirteen() {
 
 function Table({ session, onNewGame }: { session: Session<View, Move, Event>; onNewGame: () => void }) {
   const t = useWords();
+  const { me, others, name, face } = useSeats(4);
   const p = prefs.use();
   settings.use();
   const [menu, setMenu] = useState(false);
@@ -80,13 +84,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
       setTurned({ hand: v.hand, n: open + 1 });
       if (open < 3) sounds.play();
       else if (open === 3 && r.guns.length) sounds.bomb();
-      else if (open === 4) sounds[r.deltas[ME]! > 0 ? "win" : "lose"]();
+      else if (open === 4) sounds[r.deltas[me]! > 0 ? "win" : "lose"]();
     }, (open === 0 ? 700 : quiet ? 100 : open === 4 && r.guns.length ? 1500 : 1150) * pace());
     return () => clearTimeout(timer);
-  }, [r, live, open, v.hand]);
+  }, [r, live, open, v.hand, me]);
   const over = r !== null && open === END;
 
-  const name = (s: number) => t(PLAYERS[s]!.name);
   const table = layoutTable(v, rows, W, H, picked === null ? [] : [picked], open);
   let status = "";
   if (over) status = v.mine?.special ? t(v.mine.special) : r.homeRun !== null ? t("sweepsAll", name(r.homeRun)) : [0, 1, 2, 3]
@@ -116,31 +119,29 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         }}
         onSwap={swap}
         flash={open === 4 && r?.guns.length ? { key: `sweep${v.hand}`, text: t(r.homeRun !== null ? "homeRunCall" : "gun"), big: true } : null}
-        seats={[1, 2, 3].map((s) => ({
+        seats={others.map((s) => ({
           ...table.seats[s]!,
-          face: PLAYERS[s]!.face,
+          face: face(s),
           name: name(s),
           points: signed(v.scores[s]! - (r && !over ? r.deltas[s]! : 0)),
           acting: !v.ready[s],
         }))}
         controls={table.controls}
         status={over ? <>
-          <b className={`mine-score${r.deltas[ME]! > 0 ? " up" : ""}`}>{signed(r.deltas[ME]!)}</b>
+          <b className={`mine-score${r.deltas[me]! > 0 ? " up" : ""}`}>{signed(r.deltas[me]!)}</b>
           <span className="sweeps">{status}</span>
         </> : status}
         tone={!v.mine && !good ? "warn" : !v.mine || over ? "mine" : undefined}
         you={
           <span className="plate">
-            {t("you")} <em>{signed(v.scores[ME]! - (r && !over ? r.deltas[ME]! : 0))}</em>
+            {t("you")} <em>{signed(v.scores[me]! - (r && !over ? r.deltas[me]! : 0))}</em>
           </span>
         }
         onMenu={() => setMenu(true)}
         buttonsClass={r ? "one" : gift ? "" : "three"}
         buttons={
           r ? (
-            <button className="gold" disabled={!over} onClick={() => session.nextHand()}>
-              {t("nextHand")}
-            </button>
+            <NextHand session={session} wait={!over} />
           ) : (
             <>
               <button
@@ -169,7 +170,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
       >
         {table.tags.map((at, i) => {
           const wrong = !v.mine && ((i > 0 && values[i]! < values[i - 1]!) || (i < 2 && values[i]! > values[i + 1]!));
-          const n = r && !v.mine?.special && open > i ? r.rows[ME]![i]! : null;
+          const n = r && !v.mine?.special && open > i ? r.rows[me]![i]! : null;
           return (
             <div key={i} className={`row-tag${table.side ? " side" : ""}${wrong ? " wrong" : ""}`} style={{ left: at.x, top: at.y }}>
               {t(ROWS[i]!)} <b>{t(NAMES[pokerKind(values[i]!)])}</b>
@@ -177,7 +178,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
             </div>
           );
         })}
-        {over && [1, 2, 3].map((s) => (
+        {over && others.map((s) => (
           <div key={s} className={`score-tag${r.deltas[s]! > 0 ? " up" : ""}`} style={{ left: table.seats[s]!.x, top: table.under }}>
             {signed(r.deltas[s]!)}
             {v.laid![s]!.special && <small>{t(v.laid![s]!.special!)}</small>}
@@ -206,13 +207,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           }
           level={p.level}
           onLevel={(level) => prefs.set({ level })}
-          rules={
-            <>
-              <OnOff label={t("gunRule")} note={t("gunNote")} value={p.rules.gun} onChange={(gun) => rule({ gun })} />
-              <OnOff label={t("homeRunRule")} value={p.rules.homeRun} onChange={(homeRun) => rule({ homeRun })} />
-              <OnOff label={t("specialsRule")} value={p.rules.specials} onChange={(specials) => rule({ specials })} />
-            </>
-          }
+          rules={<ThirteenRules value={p.rules} onChange={rule} />}
           onNewGame={onNewGame}
           onClose={() => setMenu(false)}
         />

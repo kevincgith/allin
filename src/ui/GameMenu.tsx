@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useWords } from "../i18n";
+import { useOnline } from "../online/context";
+import { Invite } from "../online/Invite";
 import { settings } from "../settings";
 import { Choice, Sheet } from "./ui";
 
@@ -18,6 +20,7 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
 }) {
   const t = useWords();
   const s = settings.use();
+  const online = useOnline();
   const [reading, setReading] = useState(false);
   if (reading)
     return (
@@ -29,13 +32,15 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
     <Sheet title={t("menu")} onClose={onClose}>
       <div className="menu-buttons">
         <button onClick={() => setReading(true)}>{t("howToPlay")}</button>
-        <button className="gold" onClick={onNewGame}>{t("newGame")}</button>
+        {online ? <button onClick={() => { online.link.leave(); location.hash = "#/online"; }}>{t("leaveTable")}</button> : <button className="gold" onClick={onNewGame}>{t("newGame")}</button>}
+        {online?.table.seats[online.table.you]!.host && <button className="gold wide" onClick={() => online.link.send({ t: "stop" })}>{t("changeGame")}</button>}
       </div>
-      {level && onLevel && <Choice label={t("level")} value={level} options={(["easy", "normal", "strong"] as const).map((l) => [l, t(l)] as const)} onChange={onLevel} />}
+      {online && <Invite code={online.table.code} />}
+      {!online && level && onLevel && <Choice label={t("level")} value={level} options={(["easy", "normal", "strong"] as const).map((l) => [l, t(l)] as const)} onChange={onLevel} />}
       <Choice label={t("speed")} value={s.speed} options={(["slow", "medium", "fast", "still"] as const).map((v) => [v, t(v)] as const)} onChange={(speed) => settings.set({ speed })} />
       <OnOff label={t("sound")} value={s.sound} onChange={(sound) => settings.set({ sound })} />
       {extra}
-      {rules && (
+      {!online && rules && (
         <>
           <h3>
             {t("houseRules")} <small>{t("houseRulesNote")}</small>

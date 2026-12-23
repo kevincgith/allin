@@ -2,6 +2,8 @@ import { parseCards } from "@allin/shared/cards/card";
 import { CardFace } from "../cards/PlayingCard";
 import { GAMES } from "../games/registry";
 import { useWords } from "../i18n";
+import { Avatar } from "../ui/Avatar";
+import { ONLINE_OPEN } from "../online/server";
 import { load, save } from "../store";
 
 const isText = (x: unknown): x is string => typeof x === "string";
@@ -19,6 +21,12 @@ export function Lobby({ onSwitchLang }: { onSwitchLang: () => void }) {
         <h1>All In</h1>
         <p>{t("tagline")}</p>
       </header>
+      {ONLINE_OPEN && (
+        <a className="friends" href="#/online">
+          <span className="faces"><Avatar face="jack" /><Avatar face="queen" /><Avatar face="king" /></span>
+          <span><b>{t("withFriends")}</b><small>{t("withFriendsAbout")}</small></span>
+        </a>
+      )}
       <nav className="games">
         {games.map((g) => (
           <a key={g.id} className={`game ${g.id}`} href={g.load ? `#/${g.id}` : undefined} onClick={() => save("last", g.id)}>

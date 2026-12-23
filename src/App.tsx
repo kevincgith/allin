@@ -1,12 +1,12 @@
-import { createElement, lazy, type ReactElement, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { CardsPage } from "./cards/CardsPage";
-import { GAMES } from "./games/registry";
+import { SCREENS } from "./games/screens";
 import { LangContext, type Lang } from "./i18n";
 import { Lobby } from "./lobby/Lobby";
+import { ONLINE_OPEN } from "./online/server";
 import { useRoute } from "./route";
 
-// Each game's screen, its code fetched when first opened.
-const SCREENS = new Map<string, ReactElement>(GAMES.flatMap((g) => (g.load ? [[g.id, createElement(lazy(g.load))] as const] : [])));
+const Online = lazy(() => import("./online/Online"));
 
 const LANG_KEY = "allin.lang";
 
@@ -22,7 +22,7 @@ function savedLang(): Lang {
 
 export function App() {
   const [lang, setLang] = useState<Lang>(savedLang);
-  const [place = ""] = useRoute();
+  const [place = "", which] = useRoute();
   const game = SCREENS.get(place);
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-HK" : "en";
@@ -36,6 +36,8 @@ export function App() {
     <LangContext value={lang}>
       {game ? (
         <Suspense fallback={null}>{game}</Suspense>
+      ) : ONLINE_OPEN && (place === "online" || place === "t") ? (
+        <Suspense fallback={null}><Online code={place === "t" ? which : undefined} /></Suspense>
       ) : place === "cards" ? (
         <CardsPage />
       ) : (

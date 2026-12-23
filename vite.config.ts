@@ -34,5 +34,6 @@ export default defineConfig({
   base: "/allin/",
   plugins: [react(), offline()],
   // Also reachable from a phone on this Mac's Tailscale name.
+  test: { include: ["src/**/*.test.ts", "shared/**/*.test.ts"] }, // (the worker's run in its own runtime)
   server: { allowedHosts: [".ts.net"] },
 });

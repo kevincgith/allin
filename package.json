@@ -3,13 +3,17 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "workspaces": ["shared"],
+  "workspaces": [
+    "shared",
+    "worker"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run && npm test --workspace worker",
+    "server": "npm run dev --workspace worker"
   },
   "dependencies": {
     "@allin/shared": "*",

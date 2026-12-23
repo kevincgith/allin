@@ -1,0 +1,20 @@
+// The online server. One Durable Object per table, found by its code.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "allin-mp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  // Its own subdomain (Cloudflare makes the DNS record and certificate on the first deploy).
+  "routes": [{ "pattern": "allin-api.kevinlhc.com", "custom_domain": true }],
+  "dev": { "port": 8788 },
+  "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "Table" }] },
+  // SQLite-backed: the kind the free plan has.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }],
+  // By address: codes are only 4 letters, and this is what keeps them from being run through.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "2001", "simple": { "limit": 6, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Pages that may connect, besides localhost. (For a phone on the same Wi-Fi: .dev.vars.)
+  "vars": { "ALLOWED_ORIGINS": "https://app.kevinlhc.com" }
+}

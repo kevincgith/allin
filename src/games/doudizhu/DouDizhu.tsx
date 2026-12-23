@@ -15,9 +15,11 @@ import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { Example } from "../../ui/Example";
 import { GameMenu, OnOff } from "../../ui/GameMenu";
-import { ME, PLAYERS, signed } from "../../ui/players";
+import { signed } from "../../ui/players";
+import { useSeats } from "../../ui/seats";
 import { Result } from "../../ui/Result";
 import { Crown, Icon } from "../../ui/ui";
+import { DouDizhuRules } from "../rules";
 import { layoutTable } from "./layout";
 
 const saved = savedGame<State>("doudizhu", 1);
@@ -38,6 +40,7 @@ export default function DouDizhu() {
 
 function Table({ session, onNewGame }: { session: Session<View, Move, Event>; onNewGame: () => void }) {
   const t = useWords();
+  const { me, others, name, face } = useSeats(3);
   const p = prefs.use();
   settings.use();
   const [menu, setMenu] = useState(false);
@@ -49,12 +52,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     const played = e.find((x) => x.t === "played");
     if (played) sounds[played.bomb ? "bomb" : "play"]();
     if (has(e, "passed") || has(e, "bid")) sounds.pass();
-    if (view.result) sounds[view.result.deltas[ME]! > 0 ? "win" : "lose"]();
-    else if (view.turn === ME) sounds.turn();
+    if (view.result) sounds[view.result.deltas[me]! > 0 ? "win" : "lose"]();
+    else if (view.turn === me) sounds.turn();
   });
 
   const bidding = v.landlord === null;
-  const mine = live && !v.result && v.turn === ME;
+  const mine = live && !v.result && v.turn === me;
   const chosen = useMemo(() => picked.filter((c) => v.cards.includes(c)), [picked, v.cards]);
   const legal = useMemo(() => (mine && !bidding ? legalHands(v.top, v.cards) : []), [mine, bidding, v]);
   const hand = reading(v.top, chosen);
@@ -76,10 +79,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     return () => clearTimeout(timer);
   }, [stuck, p.autoPass, session]);
 
-  const name = (s: number) => t(PLAYERS[s]!.name);
   let status = "";
   if (v.result) status = "";
-  else if (!mine) status = v.turn === ME ? "" : t("thinking", name(v.turn));
+  else if (!mine) status = v.turn === me ? "" : t("thinking", name(v.turn));
   else if (bidding) status = v.bid ? t("bidMore", v.bid) : t("bidPrompt");
   else if (chosen.length) status = hand ? t(NAMES[hand.kind]) : t(readings(chosen).length ? "noBeat" : "notAHand");
   else if (v.turns.length === 0) status = t("yourLead");
@@ -113,9 +115,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         onSwept={() => mine && !bidding && setPicked((was) => tidy(was, (c) => legalHands(v.top, c).filter((h) => !h.kind.startsWith("four")), v.top?.cards.length ?? 0))}
         flash={flash}
         above={p.counter && H >= 560 && !bidding && <Counter left={left} />}
-        seats={[1, 2].map((s) => ({
+        seats={others.map((s) => ({
           ...table.seats[s]!,
-          face: PLAYERS[s]!.face,
+          face: face(s),
           name: name(s),
           points: signed(v.scores[s]!),
           count: v.counts[s]!,
@@ -129,7 +131,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         tone={mine ? "mine" : undefined}
         you={
           <span className="plate">
-            {v.landlord === ME && <Crown />} {t("you")} <em>{signed(v.scores[ME]!)}</em>
+            {v.landlord === me && <Crown />} {t("you")} <em>{signed(v.scores[me]!)}</em>
           </span>
         }
         onMenu={() => setMenu(true)}
@@ -178,7 +180,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
             total: v.scores[s]!,
             won: r.deltas[s]! > 0,
           }))}
-          onNext={() => session.nextHand()}
+          session={session}
         />
       )}
       {menu && (
@@ -210,7 +212,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
               <OnOff label={t("autoPass")} note={t("autoPassNote")} value={p.autoPass} onChange={(autoPass) => prefs.set({ autoPass })} />
             </>
           }
-          rules={<OnOff label={t("springRule")} note={t("springNote")} value={p.rules.spring} onChange={(spring) => prefs.set({ rules: { spring } })} />}
+          rules={<DouDizhuRules value={p.rules} onChange={(r) => prefs.set({ rules: { ...p.rules, ...r } })} />}
           onNewGame={onNewGame}
           onClose={() => setMenu(false)}
         />

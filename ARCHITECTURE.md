@@ -44,11 +44,45 @@ interface Session<View, Move, Event> {
   subscribe(listener: (events: Event[], view: View) => void): () => void;
   play(move: Move): void;
   nextHand(): void;
+  hurry?(): void;                               // against bots only
 }
 ```
 
-`LocalSession` runs the rules in the page, with bots. `OnlineSession` will talk to a server running the
-same rules. A game screen takes a `Session` and cannot tell which it has.
+`LocalSession` runs the rules in the page; its bots think in a worker (`src/session/bots.worker.ts`).
+`src/online/OnlineTable.ts` talks to a server running the same rules. `useGame` gives a screen whichever
+applies, and `useSeats` says which seat is yours and who the others are.
+
+Where several choose at once (十三張, 三公, 牛牛), `toAct` names the last seat still to choose, so bots go
+first and you may go whenever you like.
+
+## Play chips
+
+Chip games keep `state.chips`: what each seat has that isn't on the table. Against bots, yours is the
+wallet in `src/settings.ts`, the same at every chip game. Online, everyone starts with 10,000 at the table
+and the wallet isn't touched. Chips are never money.
+
+## Online
+
+| Part | Where |
+|---|---|
+| Which games, reading moves and rules from outside | `shared/online/games.ts` |
+| Messages | `shared/online/protocol.ts` |
+| Seats, host, timers, bots standing in, time passing | `shared/online/table.ts` |
+| Sockets, storage, alarms | `worker/src/table.ts` (a Cloudflare Durable Object per table) |
+| Making and finding tables, allowed pages, rate limits | `worker/src/index.ts` |
+| The phone's side: lobby, connection, clock, quick words | `src/online/` |
+
+- `shared/online/table.ts` has no network and no clock: `now` is passed in, `due` says when `tick` next has
+  something to do. The whole of it is tested without a server.
+- Each phone is sent only `viewFor` its own seat. A test marks every hidden card and checks none arrives.
+- Every move from outside is rebuilt by `readMove` before the rules see it.
+- Empty seats are bots. Someone who drops off has 20 s, then a bot plays till they return. Two turns run
+  out in a row, and a bot plays till they say they're back.
+- A table with nobody connected stands still, and is cleared away after 12 hours.
+- Change the shape of a message and `VERSION` in `protocol.ts` goes up: older pages are told to reload.
+- The lobby offers online play once `LIVE` in `src/online/server.ts` is true (always, in development).
+
+Try it: `npm run server` beside `npm run dev`. Deploy: `npm run deploy --workspace worker`.
 
 ## Animation: events in, movement out
 
@@ -76,10 +110,13 @@ so the back button, links and (later) invitations such as `#/bigtwo/ABCD` work.
 `src/sw.js` keeps each build whole on the device and runs the app from that copy, so it opens and plays
 with no signal once it has been opened online. A new build is fetched quietly and used from the next opening.
 
-## Plan
+## Checking
 
-1. Done: cards, lobby, Big Two (rules, bots, table), install and offline play.
-2. 鬥地主, 十三張, 三公, Blackjack, Texas Hold'em, 牛牛, in that order. Each: rules researched, tests,
-   bots, screen. What two games turn out to share moves to `shared/` or `src/table/` then, not before.
-   Play chips (no real money) arrive with 三公, the first betting game.
-3. Online: a server running the same rules, rooms, reconnecting, timers, bots in empty seats.
+`scripts/check.sh` runs types, lint, a build and every test side by side, and prints only what failed.
+
+## Adding a game
+
+Rules, bots and tests in `shared/games/<id>/`; its bots in `src/session/bots.worker.ts`; its words in
+`src/i18n/index.ts`; a screen and layout in `src/games/<id>/`, with the layout in `src/games/layout.test.ts`;
+a line in `src/games/registry.ts`. To play it online too: an entry in `shared/online/games.ts` and its house
+rules in `src/games/rules.tsx`. Blackjack isn't online: its table shows one player.
