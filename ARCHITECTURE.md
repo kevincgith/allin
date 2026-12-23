@@ -112,6 +112,15 @@ Try it: `npm run server` beside `npm run dev`. Deploy: `npm run deploy --workspa
   reminder: nothing is ever played for you.
 - Sizes of text, corners and times come from the short list of variables at the top of `app.css`.
 
+## Moments, sounds and scores
+- `table/Moment.tsx` calls out big things: a call, a bomb, a sweep, an all-in, a blackjack, a win. A game passes
+  `flash` with a key; each key is shown once, a tap ends it, and losing has none.
+- `ui/Count.tsx` runs numbers up and down; `Bet` and `Flights` in `ui/Chips.tsx` move the chips.
+- `table/sound.ts` makes every sound from the same few parts (card, chip, mallet) at one level.
+- `stats.ts` counts finished hands and the win streak on this device; `useRecord` counts each hand once.
+- `visited` in `settings.ts` ends the first visit (`lobby/Welcome.tsx`). The launch pictures in `public/launch`
+  are what an iPhone shows while an installed app starts, one for each screen size.
+
 ## Look and help at the table
 
 - Each game has its own cloth colour, in `src/ui/cloth.ts`: its lobby tile, its table and its buttons all use it. Yellow marks the main button. Pages and panels follow the phone's light or dark setting; tables don't.

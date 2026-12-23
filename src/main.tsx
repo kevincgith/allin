@@ -15,4 +15,12 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 
+// The launch screen goes once there's something to see.
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const splash = document.getElementById("launch");
+  if (!splash) return;
+  splash.classList.add("gone");
+  setTimeout(() => splash.remove(), 320);
+}));
+
 if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});

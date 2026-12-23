@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { amount } from "./amount";
 
 export const Chip = () => <i className="chip" />;
 
@@ -38,6 +39,11 @@ export function Stack({ n, w = 18, most = 3, high = 5 }: { n: number; w?: number
   );
 }
 
+// A bet, slid out from whoever made it. (A raise comes out afresh.)
+export const Bet = ({ n, at, from }: { n: number; at: Point; from: Point }) => (
+  <div key={n} className="bet" style={{ left: at.x, top: at.y, "--dx": `${from.x - at.x}px`, "--dy": `${from.y - at.y}px` } as CSSProperties}><Stack n={n} most={2} />{amount(n)}</div>
+);
+
 interface Point { x: number; y: number }
 
 // Chips on their way from one place to another.
@@ -49,7 +55,7 @@ export function Flights({ all }: { all: { from: Point; to: Point; wait?: number 
         className="flight"
         style={{ left: f.from.x + ((k * 7) % 11) - 5, top: f.from.y + ((k * 5) % 9) - 4, "--dx": `${f.to.x - f.from.x}px`, "--dy": `${f.to.y - f.from.y}px`, animationDelay: `calc(${(f.wait ?? 0) + k * 60}ms * var(--pace, 1))` } as CSSProperties}
       >
-        <Chip />
+        <Stack n={KINDS[(k + i) % 5 + 1]![0]} w={21} />
       </span>
     )),
   );

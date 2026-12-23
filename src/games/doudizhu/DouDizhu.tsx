@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useWords, type Word } from "../../i18n";
 import type { Session } from "../../session/session";
 import { kept, savedGame, settings } from "../../settings";
+import { useRecord } from "../../stats";
 import { useDirector } from "../../table/director";
 import { Counter } from "../../table/Counter";
 import { roomAbove } from "../../table/room";
@@ -113,7 +114,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   // The last play, cheered if it's a big one.
   const last = v.turns.findLastIndex((x) => x.cards);
   const kind = last < v.round ? null : readings(v.turns[last]!.cards!)[0]!.kind;
-  const flash = kind && BIG.includes(kind) ? { key: `${v.deal}-${last}`, text: t(NAMES[kind]), big: kind === "bomb" || kind === "rocket" } : null;
+  const flash = r && r.deltas[me]! > 0 ? { key: `w${v.deal}`, kind: "win" as const, wait: 500 }
+    : kind && BIG.includes(kind) && { key: `${v.deal}-${last}`, text: t(NAMES[kind]), kind: kind === "bomb" || kind === "rocket" ? "bomb" as const : "call" as const };
+  useRecord("doudizhu", r, r?.deltas[me] ?? 0);
   const gone = count([...v.cards, ...v.turns.flatMap((x) => x.cards ?? [])]);
   const left = [...RANKS, t("smallJoker"), t("bigJoker")].map((name, i) => [name, (i > 12 ? 1 : 4) - gone[i]!] as const).reverse();
 

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useWords, type Word } from "../../i18n";
 import type { Session } from "../../session/session";
 import { kept, pace, savedGame, settings } from "../../settings";
+import { useRecord } from "../../stats";
 import { useDirector } from "../../table/director";
 import { GameTable } from "../../table/GameTable";
 import { NextHand } from "../../table/NextHand";
@@ -89,13 +90,14 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     const quiet = open === 3 && r.guns.length === 0;
     const timer = setTimeout(() => {
       setTurned({ hand: v.hand, n: open + 1 });
-      if (open < 3) sounds.play();
-      else if (open === 3 && r.guns.length) sounds.bomb();
+      if (open < 3) sounds.flip();
+      else if (open === 3 && r.guns.length) sounds.sweep();
       else if (open === 4) sounds[r.deltas[me]! > 0 ? "win" : "lose"]();
     }, (open === 0 ? 700 : quiet ? 100 : open === 4 && r.guns.length ? 1500 : 1150) * pace());
     return () => clearTimeout(timer);
   }, [r, live, open, v.hand, me]);
   const over = r !== null && open === END;
+  useRecord("thirteen", over ? r : null, r?.deltas[me] ?? 0);
 
   // The best few by name, front row first: only the best of any one name.
   const named = [...ways.reduce((all, w) => {
@@ -137,7 +139,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           else swap(picked, c);
         }}
         onSwap={swap}
-        flash={open === 4 && r?.guns.length ? { key: `sweep${v.hand}`, text: t(r.homeRun !== null ? "homeRunCall" : "gun"), big: true } : null}
+        flash={over && r.deltas[me]! > 0 ? { key: `w${v.hand}`, kind: "win" } : open === 4 && !!r?.guns.length && { key: `sweep${v.hand}`, text: t(r.homeRun !== null ? "homeRunCall" : "gun"), kind: "sweep" }}
         seats={others.map((s) => ({
           ...table.seats[s]!,
           face: face(s),

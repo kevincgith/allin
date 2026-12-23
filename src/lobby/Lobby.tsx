@@ -5,15 +5,30 @@ import { type GameEntry, GAMES } from "../games/registry";
 import { fetchAhead } from "../games/screens";
 import { useWords } from "../i18n";
 import { ONLINE_OPEN } from "../online/server";
-import { wallet } from "../settings";
+import { visited, wallet } from "../settings";
+import { stats } from "../stats";
 import { load, save } from "../store";
-import { amount } from "../ui/amount";
 import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chips";
 import { CLOTH, useCloth } from "../ui/cloth";
+import { Count } from "../ui/Count";
 import { Icon } from "../ui/ui";
+import { Welcome } from "./Welcome";
 
 const isText = (x: unknown): x is string => typeof x === "string";
+
+const Stats = () => {
+  const t = useWords();
+  const s = stats.use();
+  if (!s.hands) return null;
+  return (
+    <dl className="stats">
+      {([["streak", s.streak], ["bestStreak", s.best], ["handsWon", `${Math.round((s.won / s.hands) * 100)}%`], ["hands", s.hands]] as const).map(([word, n]) => (
+        <div key={word}><dd>{n}</dd><dt>{t(word)}</dt></div>
+      ))}
+    </dl>
+  );
+};
 
 const Art = ({ cards }: { cards: string }) => (
   <div className="art" aria-hidden="true">
@@ -25,7 +40,19 @@ const Art = ({ cards }: { cards: string }) => (
   </div>
 );
 
-export function Lobby({ onSwitchLang }: { onSwitchLang: () => void }) {
+export function Lobby(p: { onSwitchLang: () => void }) {
+  // (Anyone who has played before has been here before.)
+  const { yes } = visited.use();
+  return yes || load("last", isText) ? <Games {...p} /> : <First {...p} />;
+}
+
+function First(p: { onSwitchLang: () => void }) {
+  useCloth("bigtwo");
+  useEffect(fetchAhead, []);
+  return <Welcome {...p} onDone={() => visited.set({ yes: true })} />;
+}
+
+function Games({ onSwitchLang }: { onSwitchLang: () => void }) {
   const t = useWords();
   const { chips } = wallet.use();
   // The game last played has the top of the page.
@@ -39,7 +66,7 @@ export function Lobby({ onSwitchLang }: { onSwitchLang: () => void }) {
       <header className="hero">
         <div className="bar">
           <h1>All In</h1>
-          <span className="purse"><Chip />{amount(chips)}</span>
+          <span className="purse"><Chip /><Count n={chips} /></span>
           <button className="language" onClick={onSwitchLang}>{t("switchTo")}</button>
         </div>
         <a className="lead" {...link(first)}>
@@ -61,6 +88,7 @@ export function Lobby({ onSwitchLang }: { onSwitchLang: () => void }) {
             <Icon name="next" />
           </a>
         )}
+        <Stats />
         <nav className="games">
           {GAMES.filter((g) => g !== first).map((g) => (
             <a key={g.id} className="game" style={{ "--cloth": CLOTH[g.id] } as CSSProperties} {...link(g)}>

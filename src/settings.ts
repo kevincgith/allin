@@ -42,6 +42,9 @@ export const settings = kept("settings", () => ({
 // What every pause and movement is multiplied by: 0 for no motion.
 export const pace = (): number => SPEEDS[settings.get().speed] ?? 1;
 
+// Whether the first visit is over.
+export const visited = kept("visited", () => ({ yes: false }));
+
 // A game in progress. `v` goes up when its State changes shape: an older one
 // is then let go, not misread.
 export function savedGame<State extends object>(id: string, v: number) {

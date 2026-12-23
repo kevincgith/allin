@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type PointerEvent, type ReactNode, useRef } from "react";
+import { pace } from "../settings";
 
 const ICONS = {
   back: "M15 5l-7 7 7 7",
@@ -24,15 +25,50 @@ export const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 );
 
 // A panel over the table. Tapping outside closes it, when it can be closed.
+// A panel from the foot of the screen. One that can be closed also goes when
+// its top is dragged down, and slides away however it's closed.
 export function Sheet({ title, onClose, children, foot }: { title: ReactNode; onClose?: () => void; children: ReactNode; foot?: ReactNode }) {
+  const sheet = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; by: number; at: number; speed: number } | null>(null);
+  const leaving = useRef(false);
+  const close = () => {
+    if (!onClose || leaving.current) return;
+    if (!pace()) return onClose();
+    leaving.current = true;
+    const el = sheet.current!;
+    el.parentElement!.animate([{}, { backgroundColor: "transparent" }], { duration: 210, fill: "forwards" });
+    const from = drag.current?.by ?? 0;
+    el.animate([{ transform: `translateY(${from}px)` }, { transform: "translateY(100%)" }], { duration: 210, easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" }).onfinish = onClose;
+  };
+  const grab = (e: PointerEvent<HTMLElement>) => {
+    if (!onClose || (e.target as HTMLElement).closest("button")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { y: e.clientY, by: 0, at: e.timeStamp, speed: 0 };
+  };
+  const move = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const by = Math.max(0, e.clientY - d.y);
+    d.speed = (by - d.by) / Math.max(1, e.timeStamp - d.at);
+    [d.by, d.at] = [by, e.timeStamp];
+    sheet.current!.style.transform = `translateY(${by}px)`;
+  };
+  const drop = () => {
+    const d = drag.current;
+    if (!d) return;
+    if (d.by > 110 || (d.by > 20 && d.speed > 0.5)) return close();
+    sheet.current!.style.transform = "";
+    if (d.by && pace()) sheet.current!.animate([{ transform: `translateY(${d.by}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,1.2,.4,1)" });
+    drag.current = null;
+  };
   return (
-    <div className="shade" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className="sheet" role="dialog">
-        <i className="grip" />
-        <div className="sheet-head">
+    <div className="shade" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div className="sheet" role="dialog" ref={sheet}>
+        {onClose && <i className="grip" />}
+        <div className="sheet-head" onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
           <h2>{title}</h2>
           {onClose && (
-            <button className="round" onClick={onClose} aria-label="Close">
+            <button className="round" onClick={close} aria-label="Close">
               <Icon name="close" />
             </button>
           )}

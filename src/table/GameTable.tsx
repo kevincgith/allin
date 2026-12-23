@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useState } from "react";
 import { useWords } from "../i18n";
 import { OnlineBar, Said, SayButton, TurnClock } from "../online/OnTable";
 import { useOnline } from "../online/context";
@@ -14,6 +14,7 @@ import { Compass, type CompassSpot, TurnRing } from "./Compass";
 import { Felt } from "./Felt";
 import { seatSize, type TableShape } from "./shape";
 import { CardLayer } from "./CardLayer";
+import { Moment, type MomentInfo } from "./Moment";
 import type { PlacedCard } from "./place";
 
 export interface SeatInfo {
@@ -44,7 +45,7 @@ export function GameTable(p: {
   onPick?: (card: number, on: boolean) => void;
   onSwept?: () => void; // a slide across several cards has ended
   onSwap?: (card: number, onto: number) => void; // dragged onto another
-  flash?: { key: string; text: string; big: boolean } | null; // a play worth a cheer
+  flash?: MomentInfo | null | false; // something worth a cheer
   seats: SeatInfo[];
   controls: number;
   shape: TableShape;
@@ -68,6 +69,10 @@ export function GameTable(p: {
   const said = online?.said;
   const tip = useTip(p.tips);
   const { me, others, face } = useSeats(p.seats.length + 1);
+  // (It has its say even if the game has moved on. What was already there when
+  // the table was opened isn't news.)
+  const [moment, setMoment] = useState<{ key?: string; show: MomentInfo | null }>({ key: p.flash ? p.flash.key : undefined, show: null });
+  if (p.flash && p.flash.key !== moment.key) setMoment({ key: p.flash.key, show: p.flash });
   const turn = p.turn ?? null;
   const time = useTurnTime(turn, me, p.turnKey ?? "");
   const ring = (s: number, time: TurnTime | null) => time?.seats.includes(s) && <TurnRing key={time.key} time={time} />;
@@ -88,11 +93,7 @@ export function GameTable(p: {
           {p.compass && <Compass {...p.compass} turn={turn} time={time}>{p.compass.idle}</Compass>}
           <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} onSwap={p.onSwap} />
           {p.children}
-          {p.flash && (
-            <div key={p.flash.key} className={`flash${p.flash.big ? " big" : ""}`}>
-              <span>{p.flash.text}</span>
-            </div>
-          )}
+          {moment.show && <Moment {...moment.show} key={moment.show.key} onDone={() => setMoment((m) => ({ ...m, show: null }))} />}
           {p.seats.map((s, i) => (
             <div key={i} className={`seat${s.acting ? " acting" : ""}${s.dim ? " dim" : ""}`} style={{ left: s.x, top: s.y }}>
               {s.stack !== undefined && s.stack > 0 && <span className={`bankroll${s.x > W * 0.6 ? " left" : ""}`}><Stack n={s.stack} w={W < 360 ? 14 : 18} most={W < 360 ? 1 : 2} /></span>}

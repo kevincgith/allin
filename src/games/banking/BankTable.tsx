@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useWords } from "../../i18n";
 import type { Session } from "../../session/session";
 import { pace, settings, wallet } from "../../settings";
+import { useRecord } from "../../stats";
 import { useDirector } from "../../table/director";
 import { Deck } from "../../table/Felt";
 import { GameTable } from "../../table/GameTable";
@@ -13,7 +14,8 @@ import { sounds } from "../../table/sound";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { amount, signedAmount } from "../../ui/amount";
-import { Chip, Flights, Stack } from "../../ui/Chips";
+import { Count } from "../../ui/Count";
+import { Bet, Chip, Flights } from "../../ui/Chips";
 import { GameMenu } from "../../ui/GameMenu";
 import { useSeats } from "../../ui/seats";
 import { BankRules } from "../rules";
@@ -52,7 +54,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
     // (Whoever is banker is seen last, unless that's you.)
     const timer = setTimeout(() => {
       turn(open + 1);
-      if (open + 1 < OPEN.paid) sounds.play();
+      if (open + 1 < OPEN.paid) sounds.flip();
       else {
         sounds.chips();
         sounds[r.deltas[me]! > 0 ? "win" : "lose"]();
@@ -65,9 +67,10 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
   const paid = over && open === OPEN.paid;
 
   const table = layoutTable(v, look.kind.size, W, H, open, look.show);
+  useRecord(look.kind.size === 5 ? "niuniu" : "samgong", paid ? r : null, r?.deltas[me] ?? 0);
   const unit = v.settings.base * v.times;
   const bank = (s: number) => v.chips[s]! - (r && !paid ? r.deltas[s]! : 0);
-  const chips = (s: number) => amount(bank(s));
+  const chips = (s: number) => <Count n={bank(s)} />;
   const seen = (s: number) => over && open >= (s === me ? OPEN.mine : s === v.banker ? OPEN.banker : OPEN.players);
   const handTag = (s: number, at: { x: number; y: number }) => {
     const cards = v.hands![s]!;
@@ -86,7 +89,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
   const staking = v.phase === "stake" && v.banker !== me && !v.ready[me];
   const justBid = has(events, "banker") && v.settings.bidding;
   let status: ReactNode = "";
-  if (paid) status = <b className={`mine-score${r!.deltas[me]! > 0 ? " up" : ""}`}>{signedAmount(r!.deltas[me]!)}</b>;
+  if (paid) status = <b className={`mine-score${r!.deltas[me]! > 0 ? " up" : ""}`}><Count n={r!.deltas[me]!} from={0} signed /></b>;
   else if (over) status = open === OPEN.none ? t("peel") : "";
   else if (given === v.hand && v.phase !== "over" && (bidding || (staking && !v.settings.bidding))) status = t("given", amount(START_CHIPS));
   else if (bidding) status = t("bidAsk");
@@ -115,6 +118,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
           tag: v.banker === s ? `${t("banker")}${v.times > 1 ? ` \u00d7${v.times}` : ""}` : undefined,
           call: justBid ? (v.bids[s] ? t("bidN", v.bids[s]!) : t("noBank")) : undefined,
         }))}
+        flash={paid && r!.deltas[me]! > 0 && { key: `w${v.hand}`, kind: "win", text: signedAmount(r!.deltas[me]!), wait: 450 }}
         printed={table.deck && <Deck {...table.deck} />}
         controls={table.controls}
         tips={[["tipBank", bidding], ["tipPeel", over && open === OPEN.none]]}
@@ -133,7 +137,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
         buttons={
           over ? (
             open === OPEN.none ? (
-              <button className="gold" onClick={() => { sounds.play(); turn(OPEN.mine); }}>{t("openCard")}</button>
+              <button className="gold" onClick={() => { sounds.flip(); turn(OPEN.mine); }}>{t("openCard")}</button>
             ) : (
               <NextHand session={session} wait={!paid || !live} />
             )
@@ -159,17 +163,17 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
           if (n == null || paid) return null;
           const at = s === me ? table.tag : { x: table.seats[s]!.x, y: betY(s) };
           return !seen(s) || s !== me ? (
-            <div key={`s${s}`} className="bet" style={{ left: at.x, top: at.y + (seen(s) ? 14 : 0) }}><Stack n={n * unit} />{amount(n * unit)}</div>
+            <Bet key={`s${s}`} n={n * unit} at={{ x: at.x, y: at.y + (seen(s) ? 14 : 0) }} from={s === me ? { x: 40, y: table.controls - 80 } : table.seats[s]!} />
           ) : null;
         })}
         {over && others.filter(seen).map((s) => handTag(s, { x: table.seats[s]!.x, y: table.foot[s]! + 1 }))}
         {seen(me) && handTag(me, table.tag)}
         {paid && others.map((s) => (
           <div key={`d${s}`} className={`score-tag${r!.deltas[s]! > 0 ? " up" : ""}`} style={{ left: table.seats[s]!.x, top: table.foot[s]! + 14 }}>
-            {signedAmount(r!.deltas[s]!)}
+            <Count n={r!.deltas[s]!} from={0} signed />
           </div>
         ))}
-        {over && open === OPEN.none && <Peel key={v.hand} card={v.cards.at(-1)!} {...table.last} onLift={(up) => setLiftedIn(up ? v.hand : 0)} onOpen={() => { sounds.play(); turn(OPEN.mine); }} />}
+        {over && open === OPEN.none && <Peel key={v.hand} card={v.cards.at(-1)!} {...table.last} onLift={(up) => setLiftedIn(up ? v.hand : 0)} onOpen={() => { sounds.flip(); turn(OPEN.mine); }} />}
         {pace() > 0 && <Flights key={`f${v.hand}`} all={flights} />}
       </GameTable>
       {menu && (

@@ -17,13 +17,14 @@ function offline(): Plugin {
     },
     closeBundle() {
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
-        .filter((f) => f.isFile() && f.name !== "sw.js" && !f.name.startsWith("."))
+        .filter((f) => f.isFile() && f.name !== "sw.js" && !f.name.startsWith(".") && !f.parentPath.endsWith("launch"))
         .map((f) => join(f.parentPath, f.name).slice(outDir.length + 1))
         .sort();
       const source = readFileSync("src/sw.js", "utf8");
       const hash = createHash("sha256").update(source);
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
       // (index.html is stored as "./", the address the app opens at.)
+      // (Launch pictures are the phone's to keep, once, when the app is installed.)
       const list = files.map((f) => (f === "index.html" ? "./" : f));
       writeFileSync(join(outDir, "sw.js"), source.replace("__VERSION__", hash.digest("hex").slice(0, 12)).replace("__FILES__", JSON.stringify(list)));
     },
