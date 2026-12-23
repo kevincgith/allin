@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { seededRandom, shuffle, fullDeck } from "../../cards/deck";
-import { arena } from "../arena";
+import { arena, duel } from "../arena";
 import { BOTS, plan } from "./bots";
 import { bigTwo, DEFAULT_SETTINGS } from "./game";
 
@@ -16,9 +16,9 @@ it("plans a hand using every card once", () => {
 // (arena throws on any move the rules refuse.)
 // (Strong against normal is too close to call in a few hands: it was
 // measured over many when it was written. Here, both must beat easy.)
-for (const [level, hands] of [["normal", 300], ["strong", 60]] as const)
-  it(`${level} beats easy`, () => {
-    const t = arena(bigTwo, DEFAULT_SETTINGS, BOTS[level], BOTS.easy, hands, 1);
+for (const [level, hands] of [["normal", 200], ["strong", 60]] as const)
+  it(`${level} beats easy with the same cards`, () => {
+    const t = duel(bigTwo, DEFAULT_SETTINGS, BOTS[level], BOTS.easy, hands, 1);
     expect(t.mean).toBeGreaterThan(1.5 * t.error);
   }, 60_000);
 

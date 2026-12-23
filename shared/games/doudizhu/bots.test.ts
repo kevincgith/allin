@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { deckWithJokers, seededRandom, shuffle } from "../../cards/deck";
-import { arena } from "../arena";
+import { duel } from "../arena";
 import { BOTS, plan } from "./bots";
 import { DEFAULT_SETTINGS, doudizhu } from "./game";
 import { cardsFor, count, readings } from "./hands";
@@ -15,8 +15,8 @@ it("plans a hand into real groups, using every card once", () => {
   }
 });
 
-for (const [level, hands] of [["normal", 200], ["strong", 45]] as const)
-  it(`${level} beats easy`, () => {
-    const t = arena(doudizhu, DEFAULT_SETTINGS, BOTS[level], BOTS.easy, hands, 1);
+for (const [level, hands] of [["normal", 300], ["strong", 100]] as const)
+  it(`${level} beats easy with the same cards`, () => {
+    const t = duel(doudizhu, DEFAULT_SETTINGS, BOTS[level], BOTS.easy, hands, 1);
     expect(t.mean).toBeGreaterThan(1.5 * t.error);
   }, 60_000);

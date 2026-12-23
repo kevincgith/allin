@@ -41,3 +41,35 @@ export function arena<Settings, State extends { result: { deltas: number[] } | n
   const mean = sum / hands;
   return { hands, mean, error: Math.sqrt((squares / hands - mean * mean) / hands), wins: wins / hands, slowest };
 }
+
+// How much better `bot` does than `other` from the same seat with the same
+// cards, against the same opponents (who play as `other`): the luck of the
+// deal cancels out, so far fewer hands tell them apart.
+export function duel<Settings, State extends { result: { deltas: number[] } | null }, Move, Event, View>(
+  rules: Rules<Settings, State, Move, Event, View>,
+  settings: Settings,
+  bot: Bot<View, Move>,
+  other: Bot<View, Move>,
+  hands: number,
+  seed: number,
+): { mean: number; error: number } {
+  let [sum, squares] = [0, 0];
+  for (let h = 0; h < hands; h++) {
+    const seat = h % rules.seats;
+    const points = (mine: Bot<View, Move>): number => {
+      const random = seededRandom(seed * 100_003 + h);
+      let { state } = rules.start(settings, random);
+      for (let turn = rules.toAct(state); turn !== null; turn = rules.toAct(state)) {
+        const r = rules.play(state, turn, (turn === seat ? mine : other)(rules.viewFor(state, turn), random), random);
+        if (!r.ok) throw new Error(`${rules.id}: ${r.why}`);
+        state = r.state;
+      }
+      return state.result!.deltas[seat]!;
+    };
+    const d = points(bot) - points(other);
+    sum += d;
+    squares += d * d;
+  }
+  const mean = sum / hands;
+  return { mean, error: Math.sqrt((squares / hands - mean * mean) / hands) };
+}
