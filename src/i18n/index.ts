@@ -147,7 +147,7 @@ const WORDS = {
   row2: ["Back", "尾墩"],
   highCard: ["High card", "散牌"],
   onePair: ["Pair", "一對"],
-  twoPairs: ["Two pairs", "兩對"],
+  twoPairs: ["Two pair", "兩對"],
   threeKind: ["Three of a kind", "三條"],
   arrange: ["Drag cards to swap them", "拖動牌張互換位置"],
   swapWith: ["Tap another card to swap", "再點另一張牌互換"],
