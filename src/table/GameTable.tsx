@@ -30,6 +30,7 @@ export function GameTable(p: {
   picked?: readonly number[];
   onPick?: (card: number, on: boolean) => void;
   onSwept?: () => void; // a slide across several cards has ended
+  onSwap?: (card: number, onto: number) => void; // dragged onto another
   flash?: { key: string; text: string; big: boolean } | null; // a play worth a cheer
   seats: SeatInfo[];
   controls: number;
@@ -53,7 +54,7 @@ export function GameTable(p: {
       </button>
       {p.size > 0 && (
         <>
-          <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} />
+          <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} onSwap={p.onSwap} />
           {p.children}
           {p.flash && (
             <div key={p.flash.key} className={`flash${p.flash.big ? " big" : ""}`}>

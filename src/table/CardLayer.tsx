@@ -43,9 +43,23 @@ const cardAt = (x: number, y: number): number | null => {
 // All the cards on a table. They only ever get new places, never new
 // parents, so any card can move from anywhere to anywhere. Tap a card to
 // pick it, or slide across several: the first one touched says whether the
-// rest are picked or put back, and a slide may start beside the hand.
-export function CardLayer({ cards, size, ms, picked, onPick, onSwept }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined }) {
+// rest are picked or put back, and a slide may start beside the hand. Where
+// cards swap places instead, a card follows the finger till it's let go.
+export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined; onSwap?: ((card: number, onto: number) => void) | undefined }) {
   const slide = useRef<{ x: number; y: number; on: boolean | null; last: number | null; picked: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; card: number; el: HTMLElement } | null>(null);
+  const drop = (x: number, y: number) => {
+    const d = drag.current!;
+    drag.current = null;
+    const [dx, dy] = [x - d.x, y - d.y];
+    const onto = cardAt(x, y);
+    d.el.classList.remove("held");
+    d.el.style.translate = "";
+    if (Math.hypot(dx, dy) < 9) return onPick(d.card, !picked.includes(d.card));
+    // From the finger to wherever it now belongs.
+    if (ms) d.el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 220, easing: EASE });
+    if (onto !== null && onto !== d.card) onSwap!(d.card, onto);
+  };
   const touch = (x: number, y: number) => {
     const s = slide.current!;
     const c = cardAt(x, y);
@@ -64,10 +78,20 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept }: { cards:
       className="card-layer"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
+        if (onSwap) {
+          const el = (e.target as Element).closest<HTMLElement>("[data-card]");
+          if (!el) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, y: e.clientY, card: Number(el.dataset.card), el };
+          el.classList.add("held");
+          return;
+        }
         slide.current = { x: e.clientX, y: e.clientY, on: null, last: null, picked: 0 };
         touch(e.clientX, e.clientY);
       }}
       onPointerMove={(e) => {
+        const d = drag.current;
+        if (d) d.el.style.translate = `${e.clientX - d.x}px ${e.clientY - d.y}px`;
         const s = slide.current;
         if (!s) return;
         // Every card on the way, however fast the finger went.
@@ -77,8 +101,8 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept }: { cards:
         s.x = e.clientX;
         s.y = e.clientY;
       }}
-      onPointerUp={end}
-      onPointerCancel={end}
+      onPointerUp={(e) => (drag.current ? drop(e.clientX, e.clientY) : end())}
+      onPointerCancel={() => (drag.current ? drop(drag.current.x, drag.current.y) : end())}
       onPointerLeave={end}
     >
       {[...cards].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => (

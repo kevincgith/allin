@@ -1,0 +1,222 @@
+import type { Card } from "@allin/shared/cards/card";
+import { type PokerKind, pokerKind, pokerValue } from "@allin/shared/cards/poker";
+import { type Level, suggest } from "@allin/shared/games/thirteen/bots";
+import { DEFAULT_SETTINGS, type Event, type Move, type Settings, type State, thirteen, type View } from "@allin/shared/games/thirteen/game";
+import { inOrder, type Rows, special } from "@allin/shared/games/thirteen/hands";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useWords, type Word } from "../../i18n";
+import type { Session } from "../../session/session";
+import { kept, pace, savedGame, settings } from "../../settings";
+import { useDirector } from "../../table/director";
+import { GameTable } from "../../table/GameTable";
+import { sounds } from "../../table/sound";
+import { has, hold, useGame } from "../../table/useGame";
+import { useSize } from "../../table/useSize";
+import { Example } from "../../ui/Example";
+import { GameMenu, OnOff } from "../../ui/GameMenu";
+import { ME, PLAYERS, signed } from "../../ui/players";
+import { Icon } from "../../ui/ui";
+import { layoutTable, show } from "./layout";
+
+const saved = savedGame<State>("thirteen", 1);
+const prefs = kept("thirteen.prefs", () => ({ level: "normal" as Level, rules: DEFAULT_SETTINGS }));
+const NAMES: Record<PokerKind, Word> = {
+  highCard: "highCard", onePair: "onePair", twoPairs: "twoPairs", threeKind: "threeKind", straight: "straight", flush: "flush", fullHouse: "fullHouse", fourKind: "fourOfAKind", straightFlush: "straightFlush",
+};
+const ROWS = ["row0", "row1", "row2"] as const;
+
+const inRows = (c: readonly Card[]): Rows => [c.slice(0, 3), c.slice(3, 8), c.slice(8)];
+const rank = (c: Card) => (c >> 2) + (c < 4 ? 13 : 0);
+const sorted = (cards: readonly Card[], by: "rank" | "suit"): Rows =>
+  inRows([...cards].sort(by === "rank" ? (a, b) => rank(a) - rank(b) || a - b : (a, b) => (a & 3) - (b & 3) || rank(a) - rank(b)));
+
+export default function Thirteen() {
+  const { session, id, startNew } = useGame(thirteen, saved, () => prefs.get().rules, () => prefs.get().level);
+  return <Table key={id} session={session} onNewGame={startNew} />;
+}
+
+function Table({ session, onNewGame }: { session: Session<View, Move, Event>; onNewGame: () => void }) {
+  const t = useWords();
+  const p = prefs.use();
+  settings.use();
+  const [menu, setMenu] = useState(false);
+  const [stage, { W, H }] = useSize();
+  const { view: v, live } = useDirector(session, hold, (e, view) => {
+    if (has(e, "dealt")) sounds.deal();
+    if (has(e, "placed") && !view.result) sounds.play();
+  });
+
+  // ---- Your rows, till you're done with them. For each new hand, afresh.
+  const [mine, setMine] = useState<{ hand: number; rows: Rows; by: "rank" | "suit" }>(() => ({ hand: v.hand, rows: sorted(v.cards, "rank"), by: "rank" }));
+  const now = mine.hand === v.hand ? mine : { hand: v.hand, rows: sorted(v.cards, "rank"), by: "rank" as const };
+  const rows = v.mine?.rows ?? now.rows;
+  const [picked, setPicked] = useState<Card | null>(null);
+  const hinted = useRef({ hand: 0, at: 0 });
+  const ways = useMemo(() => (v.mine ? [] : suggest(v.cards, 5)), [v.mine, v.cards]);
+  const swap = (a: Card, b: Card) => {
+    sounds.play();
+    setPicked(null);
+    setMine({ ...now, rows: now.rows.map((r) => r.map((c) => (c === a ? b : c === b ? a : c))) as Rows });
+  };
+  const auto = () => {
+    if (hinted.current.hand !== v.hand) hinted.current = { hand: v.hand, at: 0 };
+    sounds.play();
+    setPicked(null);
+    setMine({ ...now, rows: ways[hinted.current.at++ % ways.length]!.rows.map(show) as Rows });
+  };
+  const values = rows.map(pokerValue);
+  const good = inOrder(rows);
+  const gift = useMemo(() => (v.settings.specials && !v.mine ? special(v.cards) : null), [v]);
+
+  // ---- The showdown: a row at a time, then the sweeps, then the totals.
+  const r = v.result;
+  const END = 5;
+  const [turned, setTurned] = useState({ hand: v.hand, n: r ? END : 0 });
+  const open = turned.hand === v.hand ? turned.n : 0;
+  useEffect(() => {
+    if (!r || !live || open >= END) return;
+    const quiet = open === 3 && r.guns.length === 0;
+    const timer = setTimeout(() => {
+      setTurned({ hand: v.hand, n: open + 1 });
+      if (open < 3) sounds.play();
+      else if (open === 3 && r.guns.length) sounds.bomb();
+      else if (open === 4) sounds[r.deltas[ME]! > 0 ? "win" : "lose"]();
+    }, (open === 0 ? 700 : quiet ? 100 : open === 4 && r.guns.length ? 1500 : 1150) * pace());
+    return () => clearTimeout(timer);
+  }, [r, live, open, v.hand]);
+  const over = r !== null && open === END;
+
+  const name = (s: number) => t(PLAYERS[s]!.name);
+  const table = layoutTable(v, rows, W, H, picked === null ? [] : [picked], open);
+  let status = "";
+  if (over) status = v.mine?.special ? t(v.mine.special) : r.homeRun !== null ? t("sweepsAll", name(r.homeRun)) : [0, 1, 2, 3]
+    .map((by) => [by, r.guns.filter((g) => g[0] === by).map((g) => name(g[1]))] as const)
+    .filter(([, at]) => at.length)
+    .map(([by, at]) => t("sweptBy", name(by), at.join(t("comma")))).join(" · ");
+  else if (r) status = open < 3 ? t(ROWS[Math.max(0, open - 1)]!) : "";
+  else if (v.mine) status = t("waitOthers");
+  else if (!good) status = t("outOfOrder");
+  else if (gift) status = t("haveSpecial", t(gift.kind));
+  else status = t(picked === null ? "arrange" : "swapWith");
+  const rule = (change: Partial<Settings>) => prefs.set({ rules: { ...p.rules, ...change } });
+
+  return (
+    <div className="table">
+      <GameTable
+        stage={stage}
+        dealKey={v.hand}
+        cards={table.cards}
+        size={W && Math.max(table.size, 1)}
+        picked={picked === null ? [] : [picked]}
+        onPick={(c) => {
+          sounds.pick();
+          if (picked === null) setPicked(c);
+          else if (picked === c) setPicked(null);
+          else swap(picked, c);
+        }}
+        onSwap={swap}
+        flash={open === 4 && r?.guns.length ? { key: `sweep${v.hand}`, text: t(r.homeRun !== null ? "homeRunCall" : "gun"), big: true } : null}
+        seats={[1, 2, 3].map((s) => ({
+          ...table.seats[s]!,
+          face: PLAYERS[s]!.face,
+          name: name(s),
+          points: signed(v.scores[s]! - (r && !over ? r.deltas[s]! : 0)),
+          acting: !v.ready[s],
+        }))}
+        controls={table.controls}
+        status={over ? <>
+          <b className={`mine-score${r.deltas[ME]! > 0 ? " up" : ""}`}>{signed(r.deltas[ME]!)}</b>
+          <span className="sweeps">{status}</span>
+        </> : status}
+        tone={!v.mine && !good ? "warn" : !v.mine || over ? "mine" : undefined}
+        you={
+          <span className="plate">
+            {t("you")} <em>{signed(v.scores[ME]! - (r && !over ? r.deltas[ME]! : 0))}</em>
+          </span>
+        }
+        onMenu={() => setMenu(true)}
+        buttonsClass={r ? "one" : gift ? "" : "three"}
+        buttons={
+          r ? (
+            <button className="gold" disabled={!over} onClick={() => session.nextHand()}>
+              {t("nextHand")}
+            </button>
+          ) : (
+            <>
+              <button
+                className="tool"
+                disabled={!!v.mine}
+                onClick={() => {
+                  const by = now.by === "rank" ? "suit" : "rank";
+                  setPicked(null);
+                  setMine({ hand: v.hand, rows: sorted(v.cards, by), by });
+                }}
+              >
+                <Icon name="sort" />
+                {t("sort")}
+              </button>
+              <button className="tool" disabled={!!v.mine} onClick={auto}>
+                <Icon name="hint" />
+                {t("auto")}
+              </button>
+              {gift && <button onClick={() => session.play({ t: "special" })}>{t("declare")}</button>}
+              <button className="gold" disabled={!!v.mine || !good} onClick={() => session.play({ t: "set", rows: rows.map(show) as Rows })}>
+                {t("done")}
+              </button>
+            </>
+          )
+        }
+      >
+        {table.tags.map((at, i) => {
+          const wrong = !v.mine && ((i > 0 && values[i]! < values[i - 1]!) || (i < 2 && values[i]! > values[i + 1]!));
+          const n = r && !v.mine?.special && open > i ? r.rows[ME]![i]! : null;
+          return (
+            <div key={i} className={`row-tag${table.side ? " side" : ""}${wrong ? " wrong" : ""}`} style={{ left: at.x, top: at.y }}>
+              {t(ROWS[i]!)} <b>{t(NAMES[pokerKind(values[i]!)])}</b>
+              {n !== null && <em className={n > 0 ? "up" : ""}>{signed(n)}</em>}
+            </div>
+          );
+        })}
+        {over && [1, 2, 3].map((s) => (
+          <div key={s} className={`score-tag${r.deltas[s]! > 0 ? " up" : ""}`} style={{ left: table.seats[s]!.x, top: table.under }}>
+            {signed(r.deltas[s]!)}
+            {v.laid![s]!.special && <small>{t(v.laid![s]!.special!)}</small>}
+          </div>
+        ))}
+      </GameTable>
+      {menu && (
+        <GameMenu
+          how={
+            <>
+              <p>{t("thow1")}</p>
+              <p>{t("thow2")}</p>
+              <p>{t("thow3")}</p>
+              <Example name={t("highCard")} cards="AS JH 8C 6D 3S" />
+              <Example name={t("onePair")} cards="9S 9D KC 7H 4C" />
+              <Example name={t("twoPairs")} cards="JS JD 5C 5H AC" />
+              <Example name={t("threeKind")} cards="8S 8D 8C KH 2C" />
+              <Example name={t("straight")} cards="5D 6C 7H 8S 9D" />
+              <Example name={t("flush")} cards="KH JH 9H 6H 3H" />
+              <Example name={t("fullHouse")} cards="TS TD TC 4H 4C" />
+              <Example name={t("fourOfAKind")} cards="7S 7D 7C 7H QC" />
+              <Example name={t("straightFlush")} cards="5S 6S 7S 8S 9S" />
+              <p>{t("thow4")}</p>
+              <p>{t("thow5")}</p>
+            </>
+          }
+          level={p.level}
+          onLevel={(level) => prefs.set({ level })}
+          rules={
+            <>
+              <OnOff label={t("gunRule")} note={t("gunNote")} value={p.rules.gun} onChange={(gun) => rule({ gun })} />
+              <OnOff label={t("homeRunRule")} value={p.rules.homeRun} onChange={(homeRun) => rule({ homeRun })} />
+              <OnOff label={t("specialsRule")} value={p.rules.specials} onChange={(specials) => rule({ specials })} />
+            </>
+          }
+          onNewGame={onNewGame}
+          onClose={() => setMenu(false)}
+        />
+      )}
+    </div>
+  );
+}

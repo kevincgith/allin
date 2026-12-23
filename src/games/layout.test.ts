@@ -3,6 +3,8 @@ import * as ddz from "@allin/shared/games/doudizhu/game";
 import { bigTwo, DEFAULT_SETTINGS } from "@allin/shared/games/bigtwo/game";
 import { expect, it } from "vitest";
 import { CARD_RATIO } from "../table/place";
+import { thirteen, DEFAULT_SETTINGS as THIRTEEN } from "@allin/shared/games/thirteen/game";
+import { layoutTable as layoutThirteen } from "./thirteen/layout";
 import { layoutTable as layoutDouDizhu } from "./doudizhu/layout";
 import { layoutTable } from "./bigtwo/layout";
 
@@ -36,5 +38,22 @@ it("fits every screen: the whole hand in view, wide enough to tap, clear of the 
         for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, name).toBeGreaterThan(apart);
       }
     }
+  }
+});
+
+it("fits \u5341\u4e09\u5f35's three rows on every screen, clear of the others and the buttons", () => {
+  const v = thirteen.viewFor(thirteen.start(THIRTEEN, seededRandom(1)).state, 0);
+  for (const [name, [W, H]] of Object.entries(SCREENS)) {
+    const t = layoutThirteen({ ...v, ready: [false, true, true, true] }, [v.cards.slice(0, 3), v.cards.slice(3, 8), v.cards.slice(8)], W, H, [], 0);
+    const box = (c: { x: number; y: number; w: number }) => ({ l: c.x - c.w / 2, r: c.x + c.w / 2, t: c.y - c.w * 0.7, b: c.y + c.w * 0.7 });
+    const mine = t.cards.filter((c) => c.tap).map(box);
+    const theirs = t.cards.filter((c) => !c.tap).map(box);
+    expect([mine.length, theirs.length]).toEqual([13, 39]);
+    for (const a of mine) {
+      expect(a.r - a.l, name).toBeGreaterThan(40);
+      expect(a.l >= 0 && a.r <= W && a.b <= t.controls - 100, name).toBe(true);
+      for (const b of [...theirs, ...mine]) if (a !== b) expect(a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5, name).toBe(false);
+    }
+    for (const b of theirs) expect(b.l >= 0 && b.b <= t.under, name).toBe(true);
   }
 });
