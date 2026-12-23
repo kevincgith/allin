@@ -2,7 +2,7 @@
 export const SERVER: string = (import.meta.env.VITE_SERVER as string | undefined) ?? (import.meta.env.DEV ? `http://${location.hostname}:8788` : "https://allin-api.kevinlhc.com");
 
 // Turned on once the server is up: until then the lobby doesn't offer it.
-const LIVE = false;
+const LIVE = true;
 export const ONLINE_OPEN = LIVE || import.meta.env.DEV;
 
 export type Asked = { code: string } | { error: "tooFast" | "gone" | "offline" };
