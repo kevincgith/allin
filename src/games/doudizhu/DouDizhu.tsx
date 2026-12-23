@@ -99,6 +99,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else status = !v.top ? t("yourLead") : t(stuck ? "nothingBeats" : "beatThis");
 
   const room = roomAbove(H, p.counter);
+  const picks = kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(NAMES[k]), on: hand?.kind === k, pick: () => pick(k) }))} />;
+  // (On a small phone, in place of the words, unless those say more.)
+  const instead = mine && !room.quick && (!chosen.length || (hand && kinds.includes(hand.kind))) && picks;
   const table = layoutTable(v, W, H, chosen, room.lift);
   const passed = new Set(v.passes ? v.turns.slice(-v.passes).map((x) => x.seat) : []);
   for (const e of events) if (e.t === "passed") passed.add(e.seat);
@@ -129,12 +132,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         tips={[
           ["tipBid", mine && bidding],
           ["tipSlide", mine && !bidding && !stuck],
-          ["tipKinds", mine && kinds.length > 0 && room.quick],
+          ["tipKinds", mine && kinds.length > 0],
         ]}
         above={!bidding && (
           <>
             {room.counter && <Counter left={left} />}
-            {room.quick && kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(NAMES[k]), on: hand?.kind === k, pick: () => pick(k) }))} />}
+            {room.quick && picks}
           </>
         )}
         seats={others.map((s) => ({
@@ -149,7 +152,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           call: bidCall(s) || (passed.has(s) && t("pass")),
         }))}
         controls={table.controls}
-        status={status}
+        status={instead || status}
         tone={mine ? "mine" : undefined}
         you={
           <span className="plate">

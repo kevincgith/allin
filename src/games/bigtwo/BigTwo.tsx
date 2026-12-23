@@ -95,6 +95,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else status = t(v.mustPlay !== null ? "leadThree" : !v.top ? "yourLead" : stuck ? "nothingBeats" : "beatThis");
 
   const room = roomAbove(H, p.counter);
+  const picks = kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(k), on: hand?.kind === k, pick: () => pick(k) }))} />;
+  // (On a small phone, in place of the words, unless those say more.)
+  const instead = mine && !warn && !room.quick && (!chosen.length || (hand && hand.kind !== "single")) && picks;
   const table = layoutTable(v, W, H, chosen, p.sort, v.turns.length === 0, room.lift);
   const last = v.turns.findLastIndex((x) => x.cards);
   const big = last < v.round ? null : classify(v.turns[last]!.cards!, v.settings);
@@ -118,11 +121,11 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         }}
         onSwept={() => mine && setPicked((was) => tidy(was, (c) => legalHands(v, c), v.top?.cards.length ?? 0))}
         flash={flash}
-        tips={[["tipSlide", mine && !stuck], ["tipKinds", mine && kinds.length > 0 && room.quick], ["tipTwos", mine && !stuck && !v.top]]}
+        tips={[["tipSlide", mine && !stuck], ["tipKinds", mine && kinds.length > 0], ["tipTwos", mine && !stuck && !v.top]]}
         above={(
           <>
             {room.counter && <Counter left={left} />}
-            {room.quick && kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(k), on: hand?.kind === k, pick: () => pick(k) }))} />}
+            {room.quick && picks}
           </>
         )}
         seats={others.map((s) => ({
@@ -136,7 +139,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           call: (v.passed[s] || events.some((e) => e.t === "passed" && e.seat === s)) && t("pass"),
         }))}
         controls={table.controls}
-        status={status}
+        status={instead || status}
         tone={warn ? "warn" : mine ? "mine" : undefined}
         you={
           <span className="plate">

@@ -107,7 +107,7 @@ Try it: `npm run server` beside `npm run dev`. Deploy: `npm run deploy --workspa
 - Each game has its own cloth colour, in `src/ui/cloth.ts`: its lobby tile, its table and its buttons all use it. Yellow marks the main button. Pages and panels follow the phone's light or dark setting; tables don't.
 - The main button sits at the bottom right, under the right thumb; small tools (sort, hint) at the left.
 - Tips (`src/ui/tips.ts`) show in the status line at a moment they help, each once. A game passes a list of `[word, now]`; the player can turn them off.
-- Quick picks (`src/ui/Quick.tsx`) sit over the status line: kinds of hand, or ready-made layouts. `src/table/room.ts` says what fits there and how far the pile moves up for it.
+- Quick picks (`src/ui/Quick.tsx`) sit over the status line: kinds of hand, or ready-made layouts. `src/table/room.ts` says what fits there and how far the pile moves up for it; on a small phone they take the place of the status words.
 - Hold'em's hint is in `shared/games/holdem/advice.ts`. Like the bots, it sees only what the player sees.
 - Ready-made house rules are in `src/games/rules.tsx`, for games with several rules.
 

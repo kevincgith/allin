@@ -103,6 +103,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     return all.has(text) ? all : all.set(text, w);
   }, new Map<string, (typeof ways)[number]>())].slice(0, 3);
   const table = layoutTable(v, rows, W, H, picked === null ? [] : [picked], open);
+  const picks = <Quick all={named.map(([text, w]) => ({ key: text, text, on: plain(w.rows) === plain(rows), pick: () => lay(w.rows) }))} />;
   let status = "";
   if (over) status = v.mine?.special ? t(v.mine.special) : r.homeRun !== null ? t("sweepsAll", name(r.homeRun)) : [0, 1, 2, 3]
     .map((by) => [by, r.guns.filter((g) => g[0] === by).map((g) => name(g[1]))] as const)
@@ -113,6 +114,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else if (!good) status = t("outOfOrder");
   else if (gift) status = t("haveSpecial", t(gift.kind));
   else status = t(picked === null ? "arrange" : "swapWith");
+  // (On a small phone, in place of the words, unless those say more.)
+  const asDealt = plain(rows) === plain(sorted(v.cards, now.by));
+  const instead = !table.quick && !r && !v.mine && (good || asDealt) && !gift && picked === null && picks;
   const rule = (change: Partial<Settings>) => prefs.set({ rules: { ...p.rules, ...change } });
 
   return (
@@ -139,14 +143,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           acting: !v.ready[s],
         }))}
         controls={table.controls}
-        tips={[["tipLayouts", table.quick && ways.length > 0]]}
-        above={table.quick && (
-          <Quick all={named.map(([text, w]) => ({ key: text, text, on: plain(w.rows) === plain(rows), pick: () => lay(w.rows) }))} />
-        )}
+        tips={[["tipLayouts", ways.length > 0]]}
+        above={table.quick && picks}
         status={over ? <>
           <b className={`mine-score${r.deltas[me]! > 0 ? " up" : ""}`}>{signed(r.deltas[me]!)}</b>
           <span className="sweeps">{status}</span>
-        </> : status}
+        </> : instead || status}
         tone={!v.mine && !good ? "warn" : !v.mine || over ? "mine" : undefined}
         you={
           <span className="plate">

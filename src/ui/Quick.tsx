@@ -1,4 +1,5 @@
-// A row of ready-made choices over the status line: a tap picks one.
+// A row of ready-made choices over the status line, or in place of its words
+// where there's no room above: a tap picks one.
 export function Quick({ all }: { all: readonly { key: string; text: string; on?: boolean; pick: () => void }[] }) {
   return (
     <div className="quick">

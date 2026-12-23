@@ -14,7 +14,8 @@ export function layoutTable(v: View, rows: Rows, W: number, H: number, picked: r
   const left = low ? Math.max(58, W * 0.04) : 0; // (clear of the way out)
   const across = low ? W * 0.52 - left : W;
   const wide = Math.min(across / 3, 200);
-  const small = Math.min(wide * 0.31, 58, low ? (H - 262) / 3.4 : short ? 30 : 58);
+  const tiny = H < 620 && !v.result; // theirs small till they matter: little room
+  const small = Math.min(wide * 0.31, 58, low ? (H - 262) / 3.4 : tiny ? 18 : short ? 30 : 58);
   const tall = small * CARD_RATIO;
   const top = low ? (H < 480 ? 40 : 130) : short ? 84 : 92;
   const seats = [0, 1, 2, 3].map((s) => {
@@ -28,7 +29,7 @@ export function layoutTable(v: View, rows: Rows, W: number, H: number, picked: r
   const controls = H - 8;
   const quick = !low && !short && !v.mine && !v.result; // room for ready-made layouts
   const foot = !low && !short ? 154 : 106;
-  const from = low ? 14 : under + (short ? 26 : 32);
+  const from = low ? 14 : under + (tiny ? 14 : short ? 26 : 32);
   const label = low ? 6 : short ? 20 : 25; // above each row
   const room = (controls - foot - from) / 3 - label;
   const mineAcross = low ? W * 0.45 - 86 : W;
