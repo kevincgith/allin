@@ -52,7 +52,7 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
   }
 
   private take(seat: number, move: Move): void {
-    const r = this.o.rules.play(this.state, seat, move);
+    const r = this.o.rules.play(this.state, seat, move, this.o.random);
     if (r.ok) this.changed(r.state, r.events);
   }
 

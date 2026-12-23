@@ -9,8 +9,10 @@ export interface GameEntry {
   name: Word;
   about: Word;
   art: string; // the cards on its tile in the lobby
-  saved: string; // where its game in progress is kept (store.ts)
   load?: () => Promise<{ default: ComponentType }>;
 }
 
-export const GAMES: readonly GameEntry[] = [{ id: "bigtwo", name: "bigTwo", about: "bigTwoAbout", art: "AS KS QS JS TS", saved: "bigtwo.game", load: () => import("./bigtwo/BigTwo") }];
+export const GAMES: readonly GameEntry[] = [
+  { id: "bigtwo", name: "bigTwo", about: "bigTwoAbout", art: "AS KS QS JS TS", load: () => import("./bigtwo/BigTwo") },
+  { id: "doudizhu", name: "doudizhu", about: "doudizhuAbout", art: "3S 3H RJ BJ 3C 3D", load: () => import("./doudizhu/DouDizhu") },
+];

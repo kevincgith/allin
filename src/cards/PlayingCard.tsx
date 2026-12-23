@@ -1,7 +1,7 @@
-import { cardCode, rankOf, suitOf, type Card } from "@allin/shared/cards/card";
+import { cardCode, isJoker, rankOf, RED_JOKER, suitOf, type Card } from "@allin/shared/cards/card";
 import { memo, useId } from "react";
 import { courtUrl, isCourt } from "./courts";
-import { CARD_H, CARD_W, COURT_CROP, COURT_H, COURT_W, RANK_PATHS, SUIT_COLOURS, SUIT_PATHS } from "./faces";
+import { CARD_H, CARD_W, COURT_CROP, COURT_H, COURT_W, JOKER_ART, JOKER_LETTERS, RANK_PATHS, SUIT_COLOURS, SUIT_PATHS } from "./faces";
 
 // One figure from a court card, to fill whatever box it's given.
 export function CourtFigure({ card, crop = COURT_CROP, ...box }: { card: Card; crop?: string; x?: number; y?: number; width?: number | string; height?: number | string }) {
@@ -12,13 +12,33 @@ export function CourtFigure({ card, crop = COURT_CROP, ...box }: { card: Card; c
   );
 }
 
+const Paper = () => <rect x="1" y="1" width={CARD_W - 2} height={CARD_H - 2} rx="22" fill="#fffefa" stroke="#c9c4b6" strokeWidth="2" />;
+
+function Joker({ card }: { card: Card }) {
+  const colour = card === RED_JOKER ? "#c9202e" : "#17181c";
+  return (
+    <svg className="card" viewBox={`0 0 ${CARD_W} ${CARD_H}`} role="img" aria-label={cardCode(card)}>
+      <Paper />
+      {JOKER_LETTERS.map((d, i) => (
+        <path key={i} d={d} transform={`translate(24 ${24 + i * 63}) scale(1 .9)`} fill="none" stroke={colour} strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />
+      ))}
+      <g transform="translate(158 232) scale(1.42) translate(-83.5 -121)">
+        {JOKER_ART.map((a) => (
+          <path key={a.at} d={a.d} transform={a.at} fill={a.red ? colour : "#17181c"} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 export const CardFace = memo(function CardFace({ card }: { card: Card }) {
+  if (isJoker(card)) return <Joker card={card} />;
   const suit = suitOf(card);
   const rank = rankOf(card);
   const colour = SUIT_COLOURS[suit];
   return (
     <svg className="card" viewBox={`0 0 ${CARD_W} ${CARD_H}`} role="img" aria-label={cardCode(card)}>
-      <rect x="1" y="1" width={CARD_W - 2} height={CARD_H - 2} rx="22" fill="#fffefa" stroke="#c9c4b6" strokeWidth="2" />
+      <Paper />
       {isCourt(card) ? (
         <CourtFigure card={card} x={76} y={182} width={166} height={158} />
       ) : (

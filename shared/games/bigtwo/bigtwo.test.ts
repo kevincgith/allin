@@ -5,6 +5,7 @@ import { bigTwo, DEFAULT_SETTINGS, legalHands, THREE_OF_DIAMONDS, type Settings,
 import { allHands, beats, choose, classify, type HandRules, type Kind } from "./hands";
 
 const S = DEFAULT_SETTINGS;
+const never = () => 0; // Big Two's moves need no luck
 const hand = (codes: string, rules: HandRules = S) => {
   const h = classify(parseCards(codes), rules);
   if (!h) throw new Error(`${codes}: not a hand`);
@@ -92,14 +93,14 @@ function table(hands: string[], more: Partial<State> = {}): State {
 }
 function play(s: State, ...moves: string[]): State {
   for (const m of moves) {
-    const r = bigTwo.play(s, s.turn, m === "pass" ? { t: "pass" } : { t: "play", cards: parseCards(m) });
+    const r = bigTwo.play(s, s.turn, m === "pass" ? { t: "pass" } : { t: "play", cards: parseCards(m) }, never);
     if (!r.ok) throw new Error(`${m}: ${r.why}`);
     s = r.state;
   }
   return s;
 }
 const refused = (s: State, m: string) => {
-  const r = bigTwo.play(s, s.turn, m === "pass" ? { t: "pass" } : { t: "play", cards: parseCards(m) });
+  const r = bigTwo.play(s, s.turn, m === "pass" ? { t: "pass" } : { t: "play", cards: parseCards(m) }, never);
   return r.ok ? null : r.why;
 };
 
@@ -108,17 +109,17 @@ describe("play", () => {
     const { state } = bigTwo.start(S, seededRandom(5));
     const own = state.hands[state.turn]!;
     expect(own).toContain(THREE_OF_DIAMONDS);
-    expect(bigTwo.play(state, state.turn, { t: "pass" })).toEqual({ ok: false, why: "mustLead" });
-    expect(bigTwo.play(state, state.turn, { t: "play", cards: [own.at(-1)!] })).toEqual({ ok: false, why: "mustPlay" });
+    expect(bigTwo.play(state, state.turn, { t: "pass" }, never)).toEqual({ ok: false, why: "mustLead" });
+    expect(bigTwo.play(state, state.turn, { t: "play", cards: [own.at(-1)!] }, never)).toEqual({ ok: false, why: "mustPlay" });
     expect(legalHands(state, own).every((h) => h.cards.includes(parseCard("3D")))).toBe(true);
-    expect(bigTwo.play(state, state.turn, { t: "play", cards: [THREE_OF_DIAMONDS] }).ok).toBe(true);
+    expect(bigTwo.play(state, state.turn, { t: "play", cards: [THREE_OF_DIAMONDS] }, never).ok).toBe(true);
   });
 
   it("refuses what isn't allowed", () => {
     const s = table(["4D 4C 9S KD", "5D 6C 6D 7D", "8D 8C TD JD", "QD QC AD 2D"]);
     expect(refused(s, "5D")).toBe("notYours");
     expect(refused(s, "4D 9S")).toBe("notAHand");
-    expect(bigTwo.play(s, 1, { t: "play", cards: parseCards("5D") })).toEqual({ ok: false, why: "notYourTurn" });
+    expect(bigTwo.play(s, 1, { t: "play", cards: parseCards("5D") }, never)).toEqual({ ok: false, why: "notYourTurn" });
     const led = play(s, "9S");
     expect(refused(led, "5D")).toBe("low");
     expect(refused(led, "6C 6D")).toBe("size");
@@ -198,7 +199,7 @@ it("plays thousands of random games to a proper end, under every mix of house ru
       if (turns > 400) throw new Error(`Game ${g} never ends`);
       const legal = legalHands(state, state.hands[state.turn]!);
       const pass = state.top && (legal.length === 0 || random() < 0.3);
-      const r = bigTwo.play(state, state.turn, pass ? { t: "pass" } : { t: "play", cards: pick(legal).cards });
+      const r = bigTwo.play(state, state.turn, pass ? { t: "pass" } : { t: "play", cards: pick(legal).cards }, never);
       if (!r.ok) throw new Error(r.why);
       state = r.state;
       const played = state.turns.flatMap((t) => t.cards ?? []);

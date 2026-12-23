@@ -1,0 +1,53 @@
+import { type ReactNode, useState } from "react";
+import { useWords } from "../i18n";
+import { settings } from "../settings";
+import { Choice, Sheet } from "./ui";
+
+export type Level = "easy" | "normal" | "strong";
+
+// The menu every game has: how to play, a new game, and settings - the
+// app's own, then whatever the game adds.
+export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose }: {
+  how: ReactNode;
+  level?: Level;
+  onLevel?: (l: Level) => void;
+  extra?: ReactNode;
+  rules?: ReactNode;
+  onNewGame: () => void;
+  onClose: () => void;
+}) {
+  const t = useWords();
+  const s = settings.use();
+  const [reading, setReading] = useState(false);
+  if (reading)
+    return (
+      <Sheet title={t("howToPlay")} onClose={() => setReading(false)}>
+        <div className="how">{how}</div>
+      </Sheet>
+    );
+  return (
+    <Sheet title={t("menu")} onClose={onClose}>
+      <div className="menu-buttons">
+        <button onClick={() => setReading(true)}>{t("howToPlay")}</button>
+        <button className="gold" onClick={onNewGame}>{t("newGame")}</button>
+      </div>
+      {level && onLevel && <Choice label={t("level")} value={level} options={(["easy", "normal", "strong"] as const).map((l) => [l, t(l)] as const)} onChange={onLevel} />}
+      <Choice label={t("speed")} value={s.speed} options={(["slow", "medium", "fast", "still"] as const).map((v) => [v, t(v)] as const)} onChange={(speed) => settings.set({ speed })} />
+      <OnOff label={t("sound")} value={s.sound} onChange={(sound) => settings.set({ sound })} />
+      {extra}
+      {rules && (
+        <>
+          <h3>
+            {t("houseRules")} <small>{t("houseRulesNote")}</small>
+          </h3>
+          {rules}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+export function OnOff({ label, note, value, onChange }: { label: string; note?: string; value: boolean; onChange: (v: boolean) => void }) {
+  const t = useWords();
+  return <Choice label={label} note={note} value={value} options={[[true, t("on")], [false, t("off")]]} onChange={onChange} />;
+}

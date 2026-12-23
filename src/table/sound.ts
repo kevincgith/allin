@@ -1,7 +1,10 @@
+import { settings } from "../settings";
+
 // The table's sounds, made on the spot: nothing to download.
 let ctx: AudioContext | null = null;
 
 function audio(): AudioContext | null {
+  if (!settings.get().sound) return null;
   try {
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") void ctx.resume();
@@ -50,6 +53,7 @@ function note(at: number, hz: number, long: number, loud: number) {
 export const sounds = {
   deal: () => { for (let i = 0; i < 13; i++) snap(i * 0.045, 0.22, 2600); },
   play: () => snap(0.12, 0.7, 1500),
+  bomb: () => { snap(0.1, 1, 300); snap(0.16, 0.9, 700); note(0.1, 82, 0.5, 0.3); },
   pick: () => snap(0, 0.12, 3200),
   pass: () => note(0, 220, 0.12, 0.06),
   turn: () => note(0, 660, 0.18, 0.05),

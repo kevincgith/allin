@@ -13,7 +13,8 @@ export interface Rules<Settings, State, Move, Event, View> {
   // The seat to act; null when the hand is over.
   toAct(state: State): number | null;
   // The only way a state changes. Anything not allowed is refused, never thrown.
-  play(state: State, seat: number, move: Move): Played<State, Event>;
+  // (`random` for the few moves that need a deal, such as a hand nobody wants.)
+  play(state: State, seat: number, move: Move, random: Random): Played<State, Event>;
   // What a seat may see (null: someone watching). Events hold only what
   // everyone may see; anything private comes in the view.
   viewFor(state: State, seat: number | null): View;

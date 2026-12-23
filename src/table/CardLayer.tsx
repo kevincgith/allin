@@ -1,4 +1,4 @@
-import { memo, type PointerEvent, useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { CardBack, CardFace } from "../cards/PlayingCard";
 import { CARD_RATIO, type PlacedCard, type Spot } from "./place";
 
@@ -26,44 +26,60 @@ const TableCard = memo(function TableCard({ p, size, ms }: { p: PlacedCard; size
   return (
     <div
       ref={ref}
-      className={`table-card${p.lifted ? " lifted" : ""}`}
+      className={`table-card${p.lifted ? " lifted" : ""}${p.turns ? " turns" : ""}`}
       data-card={p.tap ? p.card : undefined}
       style={{ width: size, height: size * CARD_RATIO, transform: transform(p, size), zIndex: p.z, opacity: p.opacity ?? 1, transition: `transform ${p.tap ? Math.min(ms, 220) : ms}ms ${EASE}, opacity ${ms}ms` }}
     >
-      {p.card === null ? <CardBack /> : <CardFace card={p.card} />}
+      {p.card === null ? <CardBack /> : p.turns ? <div className="turned"><CardFace card={p.card} /></div> : <CardFace card={p.card} />}
     </div>
   );
 });
 
-const cardAt = (e: PointerEvent): number | null => {
-  const at = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-card]")?.dataset.card;
+const cardAt = (x: number, y: number): number | null => {
+  const at = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-card]")?.dataset.card;
   return at === undefined ? null : Number(at);
 };
 
 // All the cards on a table. They only ever get new places, never new
 // parents, so any card can move from anywhere to anywhere. Tap a card to
-// pick it, or slide across several.
-export function CardLayer({ cards, size, ms, picked, onPick }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void }) {
-  const slide = useRef<{ on: boolean; last: number } | null>(null);
+// pick it, or slide across several: the first one touched says whether the
+// rest are picked or put back, and a slide may start beside the hand.
+export function CardLayer({ cards, size, ms, picked, onPick, onSwept }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined }) {
+  const slide = useRef<{ x: number; y: number; on: boolean | null; last: number | null; picked: number } | null>(null);
+  const touch = (x: number, y: number) => {
+    const s = slide.current!;
+    const c = cardAt(x, y);
+    if (c === null || c === s.last) return;
+    s.on ??= !picked.includes(c);
+    s.last = c;
+    if (s.on) s.picked++;
+    onPick(c, s.on);
+  };
+  const end = () => {
+    if (slide.current && slide.current.picked > 1) onSwept?.();
+    slide.current = null;
+  };
   return (
     <div
       className="card-layer"
       onPointerDown={(e) => {
-        const c = e.button === 0 ? cardAt(e) : null;
-        if (c === null) return;
-        slide.current = { on: !picked.includes(c), last: c };
-        onPick(c, slide.current.on);
+        if (e.button !== 0) return;
+        slide.current = { x: e.clientX, y: e.clientY, on: null, last: null, picked: 0 };
+        touch(e.clientX, e.clientY);
       }}
       onPointerMove={(e) => {
-        if (!slide.current) return;
-        const c = cardAt(e);
-        if (c === null || c === slide.current.last) return;
-        slide.current.last = c;
-        onPick(c, slide.current.on);
+        const s = slide.current;
+        if (!s) return;
+        // Every card on the way, however fast the finger went.
+        const [dx, dy] = [e.clientX - s.x, e.clientY - s.y];
+        const steps = Math.ceil(Math.hypot(dx, dy) / 8);
+        for (let i = 1; i <= steps; i++) touch(s.x + (dx * i) / steps, s.y + (dy * i) / steps);
+        s.x = e.clientX;
+        s.y = e.clientY;
       }}
-      onPointerUp={() => (slide.current = null)}
-      onPointerCancel={() => (slide.current = null)}
-      onPointerLeave={() => (slide.current = null)}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onPointerLeave={end}
     >
       {[...cards].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => (
         <TableCard key={p.id} p={p} size={size} ms={ms} />

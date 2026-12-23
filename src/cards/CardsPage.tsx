@@ -1,4 +1,4 @@
-import { card, RANKS, SUITS, type Card } from "@allin/shared/cards/card";
+import { BLACK_JOKER, card, RANKS, RED_JOKER, SUITS, type Card } from "@allin/shared/cards/card";
 import { deal, fullDeck, shuffle } from "@allin/shared/cards/deck";
 import { useState } from "react";
 import { useWords } from "../i18n";
@@ -32,6 +32,8 @@ export function CardsPage() {
         <h2>{t("deck")}</h2>
         <div className="deck">
           {[...SUITS].reverse().flatMap((s) => RANKS.map((r) => <CardFace key={card(r, s)} card={card(r, s)} />))}
+          <CardFace card={RED_JOKER} />
+          <CardFace card={BLACK_JOKER} />
         </div>
       </section>
       <section>

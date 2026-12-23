@@ -17,6 +17,7 @@ export interface PlacedCard extends Spot {
   opacity?: number;
   tap?: boolean; // can be picked
   lifted?: boolean;
+  turns?: boolean; // turned over where it lies, when its face is shown
 }
 
 export const CARD_RATIO = 1.4;

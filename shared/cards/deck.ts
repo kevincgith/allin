@@ -1,9 +1,11 @@
-import { DECK_SIZE, type Card } from "./card";
+import { BLACK_JOKER, DECK_SIZE, RED_JOKER, type Card } from "./card";
 
 // A number from 0 up to, not including, 1 - as Math.random.
 export type Random = () => number;
 
 export const fullDeck = (): Card[] => Array.from({ length: DECK_SIZE }, (_, i) => i);
+
+export const deckWithJokers = (): Card[] => [...fullDeck(), BLACK_JOKER, RED_JOKER];
 
 // Fisher-Yates: every order equally likely. Returns a new array.
 export function shuffle<T>(items: readonly T[], random: Random): T[] {
