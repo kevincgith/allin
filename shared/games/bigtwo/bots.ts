@@ -1,14 +1,17 @@
 // Three bots. Each sees only its own seat's view - never the other hands.
 //
-// - easy: the lowest thing it can play, and it sometimes misses a turn.
-// - normal: splits its hand into the fewest, strongest groups it can (its
-//   plan), and plays whatever leaves the best plan behind.
-// - strong: takes normal's best few ideas, deals the unseen cards out at
+// - easy: splits its hand into the fewest, strongest groups it can (its
+//   plan) and plays whatever leaves the best plan behind, with slips.
+// - normal: takes the plan's best ideas, deals the unseen cards out at
 //   random many times over, plays each to the end, and picks the idea that
 //   scored best on average.
+// - strong: the same, over many more deals.
+//
+// Normal and strong also never miss a win nobody can stop.
 import type { Card } from "../../cards/card";
 import { fullDeck, shuffle } from "../../cards/deck";
 import type { Bot } from "../rules";
+import { pickBest, sureWin } from "../search";
 import { fallsShort, legalHands, penalty, SEATS, type Move, type View } from "./game";
 import { allHands, power, value, type Hand, type HandRules } from "./hands";
 
@@ -74,7 +77,7 @@ export function plan(cards: readonly Card[], rules: HandRules): Group[] {
   return [...fives, ...restGroups];
 }
 
-// ---- Normal ------------------------------------------------------------------
+// ---- Ideas ------------------------------------------------------------------
 
 export interface Idea {
   move: Move;
@@ -103,20 +106,12 @@ export function ideas(v: View): Idea[] {
   return out.sort((a, b) => b.score - a.score);
 }
 
-const easy: Bot<View, Move> = (v, random) => {
-  const legal = legalHands(v, v.cards);
-  if (v.top && (legal.length === 0 || random() < 0.2)) return PASS;
-  // Leading, it likes a pair or more about half the time.
-  const more = v.top || random() < 0.5 ? [] : legal.filter((h) => h.cards.length > 1);
-  return playing((more.length ? more : legal)[0]!);
-};
+const planner: Bot<View, Move> = (v) => ideas(v)[0]!.move;
 
-const normal: Bot<View, Move> = (v) => ideas(v)[0]!.move;
+// ---- Looking ahead ------------------------------------------------------------------
 
-// ---- Strong ------------------------------------------------------------------
-
-const IDEAS = 7; // tried
-const DEALS = 60; // of the unseen cards
+const IDEAS = 14; // tried
+const HIGH = 36; // the value of a queen: worth breaking a pair for
 
 // A quick game to the end, everyone playing from a plan made once. Returns
 // the points `me` ends with. `hands` are plans, changed as it goes.
@@ -168,25 +163,33 @@ function playOut(v: View, hands: Group[][], me: number, first: Move): number {
           else if (g.cost + 0.03 * g.size > b.cost + 0.03 * b.size) pick = i;
         }
       } else {
+        const most = near && top.size === 1;
         for (let i = 0; i < groups.length; i++) {
           const g = groups[i]!;
           if (g.size !== top.size || g.strength <= top.strength) continue;
-          if (pick < 0 || (near && g.size === 1 ? g.strength > groups[pick]!.strength : g.strength < groups[pick]!.strength)) pick = i;
+          if (pick < 0 || (most ? g.strength > groups[pick]!.strength : g.strength < groups[pick]!.strength)) pick = i;
         }
-        // A single with none to spare: break up the highest pair or triple if someone's close.
-        if (pick < 0 && top.size === 1 && Math.min(...counts) <= 3) {
-          let best = -1;
-          groups.forEach((g, i) => {
-            if (g.size !== 2 && g.size !== 3) return;
-            const s = value(g.cards[g.size - 1]!);
-            if (s > top!.strength && (best < 0 || s > value(groups[best]!.cards.at(-1)!))) best = i;
-          });
-          if (best >= 0) {
-            const g = groups[best]!;
-            const c = g.cards.at(-1)!;
-            const left = g.cards.slice(0, -1);
-            groups.splice(best, 1, group(left, value(left.at(-1)!)), group([c], value(c)));
-            pick = best + 1;
+        // Nothing loose of that size: break a pair or triple for its high
+        // cards - or any, if someone's nearly out.
+        if (pick < 0 && top.size < 3) {
+          const low = Math.min(...counts) <= 3 ? 0 : HIGH;
+          let from = -1;
+          for (let i = 0; i < groups.length; i++) {
+            const g = groups[i]!;
+            if (g.size <= top.size || g.size > 3) continue;
+            const s = value(g.cards.at(-1)!);
+            if (s <= top.strength || s < low) continue;
+            const b = from < 0 ? 0 : value(groups[from]!.cards.at(-1)!);
+            if (from < 0 || (most ? s > b : s < b)) from = i;
+          }
+          if (from >= 0) {
+            // The lowest of its cards that will do goes; the rest stay.
+            const cards = groups[from]!.cards;
+            const at = top.size === 1 ? cards.findIndex((c) => value(c) > top!.strength) : cards.length - 1;
+            const out = top.size === 1 ? [cards[most ? cards.length - 1 : at]!] : cards.slice(-2);
+            const left = cards.filter((c) => !out.includes(c));
+            groups.splice(from, 1, group(left, value(left.at(-1)!)), group(out, value(out.at(-1)!)));
+            pick = from + 1;
           }
         }
       }
@@ -212,7 +215,25 @@ function playOut(v: View, hands: Group[][], me: number, first: Move): number {
   }
 }
 
-const strong: Bot<View, Move> = (v, random) => {
+// (Only looked for once the hand's short: before that there are too many.)
+function certain(v: View): Move | null {
+  if (v.cards.length > 9) return null;
+  const seen = new Set([...v.cards, ...v.turns.flatMap((t) => t.cards ?? [])]);
+  const unseen = fullDeck().filter((c) => !seen.has(c));
+  const most = Math.max(...v.counts.filter((_, s) => s !== v.seat));
+  const won = sureWin(v.cards, legalHands(v, v.cards), (c) => allHands(c, v.settings), (h) => {
+    const n = h.cards.length;
+    if (n > most) return true;
+    // (Five cards out of so many: as good as certain that something does.)
+    if (n === 5 && unseen.length > 24) return false;
+    return !allHands(unseen, v.settings, n).some((o) => o.strength > h.strength);
+  });
+  return won && playing(won);
+}
+
+const thinking = (deals: number): Bot<View, Move> => (v, random) => {
+  const won = certain(v);
+  if (won) return won;
   const tries = ideas(v).slice(0, IDEAS);
   if (v.top && !tries.some((i) => i.move.t === "pass")) tries.push({ move: PASS, score: 0 });
   if (tries.length === 1 || tries[0]!.score === 100) return tries[0]!.move;
@@ -220,22 +241,20 @@ const strong: Bot<View, Move> = (v, random) => {
   const seen = new Set([...v.cards, ...v.turns.flatMap((t) => t.cards ?? [])]);
   const unseen = fullDeck().filter((c) => !seen.has(c));
   const mine = tries.map(({ move }) => plan(move.t === "play" ? v.cards.filter((c) => !move.cards.includes(c)) : v.cards, v.settings));
-  const sums = tries.map(() => 0);
-  for (let d = 0; d < DEALS; d++) {
+  const best = pickBest(tries.length, deals, () => {
     const cards = shuffle(unseen, random);
     let at = 0;
     const plans = v.counts.map((n, s) => (s === me ? [] : plan(cards.slice(at, (at += n)), v.settings)));
-    // Every idea against the same deals, so luck cancels out between them.
-    tries.forEach(({ move }, i) => {
-      const hands = plans.map((p, s) => [...(s === me ? mine[i]! : p)]);
-      sums[i]! += playOut(v, hands, me, move);
-    });
-  }
-  let best = 0;
-  sums.forEach((s, i) => {
-    if (s > sums[best]!) best = i;
-  });
+    return (i) => playOut(v, plans.map((p, s) => [...(s === me ? mine[i]! : p)]), me, tries[i]!.move);
+  }, (i) => 0.3 * tries[i]!.score);
   return tries[best]!.move;
 };
 
-export const BOTS: Record<Level, Bot<View, Move>> = { easy, normal, strong };
+// The plan alone, with a turn missed now and then: the first to play for fun.
+const easy: Bot<View, Move> = (v, random) => {
+  const all = ideas(v);
+  return v.top && random() < 0.15 ? PASS : all[random() < 0.2 && all.length > 1 ? 1 : 0]!.move;
+};
+
+export const BOTS: Record<Level, Bot<View, Move>> = { easy, normal: thinking(30), strong: thinking(200) };
+export { certain, planner };

@@ -1,5 +1,5 @@
 import { type Card, rankOf } from "@allin/shared/cards/card";
-import { BOTS, ideas, type Level } from "@allin/shared/games/bigtwo/bots";
+import { ideas, type Level } from "@allin/shared/games/bigtwo/bots";
 import { bigTwo, DEFAULT_SETTINGS, type Event, fallsShort, legalHands, type Move, type Settings, type State, type View, whyNot } from "@allin/shared/games/bigtwo/game";
 import { byValue, classify } from "@allin/shared/games/bigtwo/hands";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +24,7 @@ const saved = savedGame<State>("bigtwo", 2);
 const prefs = kept("bigtwo.prefs", () => ({ level: "normal" as Level, autoPass: false, counter: false, sort: "rank" as "rank" | "suit", rules: DEFAULT_SETTINGS }));
 
 export default function BigTwo() {
-  const { session, id, startNew } = useGame(bigTwo, saved, () => prefs.get().rules, () => BOTS[prefs.get().level]);
+  const { session, id, startNew } = useGame(bigTwo, saved, () => prefs.get().rules, () => prefs.get().level);
   return <Table key={id} session={session} onNewGame={startNew} />;
 }
 

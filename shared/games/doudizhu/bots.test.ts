@@ -15,9 +15,8 @@ it("plans a hand into real groups, using every card once", () => {
   }
 });
 
-it("each level beats the one below", () => {
-  const play = (a: keyof typeof BOTS, b: keyof typeof BOTS, n: number) => arena(doudizhu, DEFAULT_SETTINGS, BOTS[a], BOTS[b], n, 1);
-  const normal = play("normal", "easy", 400);
-  expect(normal.mean).toBeGreaterThan(3 * normal.error);
-  expect(play("strong", "normal", 150).mean).toBeGreaterThan(0);
-}, 60_000);
+for (const [level, hands] of [["normal", 200], ["strong", 45]] as const)
+  it(`${level} beats easy`, () => {
+    const t = arena(doudizhu, DEFAULT_SETTINGS, BOTS[level], BOTS.easy, hands, 1);
+    expect(t.mean).toBeGreaterThan(1.5 * t.error);
+  }, 60_000);

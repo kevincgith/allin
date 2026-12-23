@@ -1,5 +1,5 @@
 import type { Card } from "@allin/shared/cards/card";
-import { BOTS, ideas, type Level } from "@allin/shared/games/doudizhu/bots";
+import { ideas, type Level } from "@allin/shared/games/doudizhu/bots";
 import { DEFAULT_SETTINGS, doudizhu, type Event, legalHands, type Move, reading, stake, type State, type View } from "@allin/shared/games/doudizhu/game";
 import { byPower, count, type Kind, readings } from "@allin/shared/games/doudizhu/hands";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -32,7 +32,7 @@ const RANKS = ["3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2"]
 const BIG: readonly Kind[] = ["bomb", "rocket", "plane", "planeOnes", "planePairs", "straight", "pairs"];
 
 export default function DouDizhu() {
-  const { session, id, startNew } = useGame(doudizhu, saved, () => prefs.get().rules, () => BOTS[prefs.get().level]);
+  const { session, id, startNew } = useGame(doudizhu, saved, () => prefs.get().rules, () => prefs.get().level);
   return <Table key={id} session={session} onNewGame={startNew} />;
 }
 

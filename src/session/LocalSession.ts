@@ -1,12 +1,12 @@
 import type { Random } from "@allin/shared/cards/deck";
-import type { Bot, Rules } from "@allin/shared/games/rules";
+import type { Rules } from "@allin/shared/games/rules";
 import type { Session } from "./session";
 
 interface Options<Settings, State, Move, Event, View> {
   rules: Rules<Settings, State, Move, Event, View>;
   state: State;
   seat: number; // yours
-  bot: () => Bot<View, Move>; // asked each turn: the level can change mid-game
+  think: (view: View) => Promise<Move>; // a bot's move, worked out elsewhere (thinker.ts)
   pause: (events: Event[]) => number; // ms before a bot moves, after these
   random: Random;
   onChange: (state: State) => void;
@@ -17,6 +17,7 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
   private state: State;
   private shown: View;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private running = false;
   private listeners = new Set<(events: Event[], view: View) => void>();
   private readonly o: Options<Settings, State, Move, Event, View>;
 
@@ -37,8 +38,12 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
 
   // Start the bots moving, and stop them: a session left behind does nothing.
   run(): () => void {
+    this.running = true;
     this.wait([]);
-    return () => clearTimeout(this.timer);
+    return () => {
+      this.running = false;
+      clearTimeout(this.timer);
+    };
   }
 
   play(move: Move): void {
@@ -67,7 +72,13 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
   private wait(events: Event[]): void {
     clearTimeout(this.timer);
     const seat = this.o.rules.toAct(this.state);
-    if (seat === null || seat === this.o.seat) return;
-    this.timer = setTimeout(() => this.take(seat, this.o.bot()(this.o.rules.viewFor(this.state, seat), this.o.random)), this.o.pause(events));
+    if (!this.running || seat === null || seat === this.o.seat) return;
+    // It thinks while the last move is still being shown.
+    const state = this.state;
+    const thought = this.o.think(this.o.rules.viewFor(state, seat));
+    this.timer = setTimeout(async () => {
+      const move = await thought;
+      if (this.state === state && this.running) this.take(seat, move);
+    }, this.o.pause(events));
   }
 }
