@@ -1,53 +1,75 @@
 import { parseCards } from "@allin/shared/cards/card";
+import type { CSSProperties } from "react";
 import { CardFace } from "../cards/PlayingCard";
-import { GAMES } from "../games/registry";
+import { type GameEntry, GAMES } from "../games/registry";
 import { useWords } from "../i18n";
-import { Avatar } from "../ui/Avatar";
 import { ONLINE_OPEN } from "../online/server";
+import { wallet } from "../settings";
 import { load, save } from "../store";
+import { amount } from "../ui/amount";
+import { Avatar } from "../ui/Avatar";
+import { Chip } from "../ui/Chips";
+import { CLOTH, useCloth } from "../ui/cloth";
+import { Icon } from "../ui/ui";
 
 const isText = (x: unknown): x is string => typeof x === "string";
 
+const Art = ({ cards }: { cards: string }) => (
+  <div className="art" aria-hidden="true">
+    {parseCards(cards).map((c, i, all) => (
+      <span key={c} style={{ "--i": i - (all.length - 1) / 2 } as CSSProperties}>
+        <CardFace card={c} />
+      </span>
+    ))}
+  </div>
+);
+
 export function Lobby({ onSwitchLang }: { onSwitchLang: () => void }) {
   const t = useWords();
-  // The game last played comes first, and large.
-  const last = load("last", isText) ?? GAMES[0]!.id;
-  const games = [...GAMES].sort((a, b) => Number(b.id === last) - Number(a.id === last));
+  const { chips } = wallet.use();
+  // The game last played has the top of the page.
+  const last = load("last", isText);
+  const first = GAMES.find((g) => g.id === last) ?? GAMES[0]!;
+  useCloth(first.id);
+  const link = (g: GameEntry) => ({ href: `#/${g.id}`, onClick: () => save("last", g.id) });
   return (
     <main className="lobby">
-      <button className="language" onClick={onSwitchLang}>{t("switchTo")}</button>
-      <header className="brand">
-        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="76" height="76" />
-        <h1>All In</h1>
-        <p>{t("tagline")}</p>
-      </header>
-      {ONLINE_OPEN && (
-        <a className="friends" href="#/online">
-          <span className="faces"><Avatar face="jack" /><Avatar face="queen" /><Avatar face="king" /></span>
-          <span><b>{t("withFriends")}</b><small>{t("withFriendsAbout")}</small></span>
+      <header className="hero">
+        <div className="bar">
+          <h1>All In</h1>
+          <span className="purse"><Chip />{amount(chips)}</span>
+          <button className="language" onClick={onSwitchLang}>{t("switchTo")}</button>
+        </div>
+        <a className="lead" {...link(first)}>
+          <Art cards={first.art} />
+          <div className="about">
+            <div>
+              <h2>{t(first.name)}</h2>
+              <p>{t(first.about)}</p>
+            </div>
+            <span className="go">{t(load(`${first.id}.game`, (x): x is object => x !== null) ? "resume" : "play")}</span>
+          </div>
         </a>
-      )}
-      <nav className="games">
-        {games.map((g) => (
-          <a key={g.id} className={`game ${g.id}`} href={g.load ? `#/${g.id}` : undefined} onClick={() => save("last", g.id)}>
-            <div className="art">
-              {parseCards(g.art).map((c, i, all) => (
-                <span key={c} style={{ "--i": i - (all.length - 1) / 2 } as React.CSSProperties}>
-                  <CardFace card={c} />
-                </span>
-              ))}
-            </div>
-            <div className="about">
-              <div>
-                <h2>{t(g.name)}</h2>
-                <p>{t(g.about)}</p>
-              </div>
-              <span className="go">{!g.load ? t("soon") : t(load(`${g.id}.game`, (x): x is object => x !== null) ? "resume" : "play")}</span>
-            </div>
+      </header>
+      <div className="lobby-body">
+        {ONLINE_OPEN && (
+          <a className="friends" href="#/online">
+            <span className="faces"><Avatar face="jack" /><Avatar face="queen" /><Avatar face="king" /></span>
+            <span><b>{t("withFriends")}</b><small>{t("withFriendsAbout")}</small></span>
+            <Icon name="next" />
           </a>
-        ))}
-      </nav>
-      <a className="quiet" href="#/cards">{t("cards")}</a>
+        )}
+        <nav className="games">
+          {GAMES.filter((g) => g !== first).map((g) => (
+            <a key={g.id} className="game" style={{ "--cloth": CLOTH[g.id] } as CSSProperties} {...link(g)}>
+              <h2>{t(g.name)}</h2>
+              <p>{t(g.about)}</p>
+              <Art cards={g.art} />
+            </a>
+          ))}
+        </nav>
+        <a className="quiet" href="#/cards">{t("cards")}</a>
+      </div>
     </main>
   );
 }

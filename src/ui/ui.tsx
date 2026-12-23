@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 const ICONS = {
   back: "M15 5l-7 7 7 7",
+  next: "M9 5l7 7-7 7",
   menu: "M4 7h16M4 12h16M4 17h16",
   say: "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-7l-4.5 4v-4H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5z",
   close: "M6 6l12 12M18 6L6 18",
@@ -27,6 +28,7 @@ export function Sheet({ title, onClose, children, foot }: { title: ReactNode; on
   return (
     <div className="shade" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="sheet" role="dialog">
+        <i className="grip" />
         <div className="sheet-head">
           <h2>{title}</h2>
           {onClose && (

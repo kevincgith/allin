@@ -8,12 +8,14 @@ import type { Session } from "../../session/session";
 import { kept, savedGame, settings } from "../../settings";
 import { useDirector } from "../../table/director";
 import { Counter } from "../../table/Counter";
+import { roomAbove } from "../../table/room";
 import { GameTable } from "../../table/GameTable";
 import { sounds } from "../../table/sound";
 import { tidy } from "../../table/tidy";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { Example } from "../../ui/Example";
+import { Quick } from "../../ui/Quick";
 import { GameMenu, OnOff } from "../../ui/GameMenu";
 import { signed } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
@@ -31,6 +33,8 @@ const NAMES: Record<Kind, Word> = {
 
 // Each rank's name, 3 first, and how many of it there are.
 const RANKS = ["3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2"];
+// The kinds offered by name.
+const PICKS: readonly Kind[] = ["pair", "tripleOne", "triplePair", "straight", "pairs", "plane", "planeOnes", "planePairs", "bomb", "rocket"];
 const BIG: readonly Kind[] = ["bomb", "rocket", "plane", "planeOnes", "planePairs", "straight", "pairs"];
 
 export default function DouDizhu() {
@@ -73,6 +77,13 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     hinted.current = (hinted.current + 1) % Math.min(good.length, 6);
     setPicked(good[hinted.current]!);
   };
+  const kinds = PICKS.filter((k) => legal.some((h) => h.kind === k));
+  const pick = (kind: Kind) => {
+    const all = [...ideas(v).flatMap((i) => (i.move.t === "play" ? [i.move.cards] : [])), ...legal.filter((h) => h.kind === kind).map((h) => h.cards)].filter((c) => reading(v.top, c)?.kind === kind);
+    const same = (c: readonly Card[]) => c.length === chosen.length && c.every((x) => chosen.includes(x));
+    sounds.pick();
+    setPicked(all[(all.findLastIndex(same) + 1) % all.length]!);
+  };
   useEffect(() => {
     if (!stuck || !p.autoPass) return;
     const timer = setTimeout(() => session.play({ t: "pass" }), 600);
@@ -87,7 +98,8 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else if (v.turns.length === 0) status = t("yourLead");
   else status = !v.top ? t("yourLead") : t(stuck ? "nothingBeats" : "beatThis");
 
-  const table = layoutTable(v, W, H, chosen);
+  const room = roomAbove(H, p.counter);
+  const table = layoutTable(v, W, H, chosen, room.lift);
   const passed = new Set(v.passes ? v.turns.slice(-v.passes).map((x) => x.seat) : []);
   for (const e of events) if (e.t === "passed") passed.add(e.seat);
   const bidCall = (s: number) => bidding && v.bids[s] !== null && (v.bids[s] === 0 ? t("noBid") : t("points", v.bids[s]!));
@@ -114,7 +126,17 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         }}
         onSwept={() => mine && !bidding && setPicked((was) => tidy(was, (c) => legalHands(v.top, c).filter((h) => !h.kind.startsWith("four")), v.top?.cards.length ?? 0))}
         flash={flash}
-        above={p.counter && H >= 560 && !bidding && <Counter left={left} />}
+        tips={[
+          ["tipBid", mine && bidding],
+          ["tipSlide", mine && !bidding && !stuck],
+          ["tipKinds", mine && kinds.length > 0 && room.quick],
+        ]}
+        above={!bidding && (
+          <>
+            {room.counter && <Counter left={left} />}
+            {room.quick && kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(NAMES[k]), on: hand?.kind === k, pick: () => pick(k) }))} />}
+          </>
+        )}
         seats={others.map((s) => ({
           ...table.seats[s]!,
           face: face(s),

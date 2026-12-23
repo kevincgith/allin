@@ -1,18 +1,20 @@
 import { type Card, rankOf } from "@allin/shared/cards/card";
 import { ideas, type Level } from "@allin/shared/games/bigtwo/bots";
 import { bigTwo, DEFAULT_SETTINGS, type Event, fallsShort, legalHands, type Move, type Settings, type State, type View, whyNot } from "@allin/shared/games/bigtwo/game";
-import { byValue, classify } from "@allin/shared/games/bigtwo/hands";
+import { byValue, classify, type Kind } from "@allin/shared/games/bigtwo/hands";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../../i18n";
 import type { Session } from "../../session/session";
 import { kept, savedGame, settings } from "../../settings";
 import { useDirector } from "../../table/director";
 import { Counter } from "../../table/Counter";
+import { roomAbove } from "../../table/room";
 import { GameTable } from "../../table/GameTable";
 import { sounds } from "../../table/sound";
 import { tidy } from "../../table/tidy";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
+import { Quick } from "../../ui/Quick";
 import { GameMenu, OnOff } from "../../ui/GameMenu";
 import { signed } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
@@ -65,6 +67,14 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     hinted.current = (hinted.current + 1) % Math.min(good.length, 6);
     setPicked(good[hinted.current]!);
   };
+  // Or a kind of hand by name: the best of them, then the next.
+  const kinds = [...new Set(legal.map((h) => h.kind))].filter((k) => k !== "single");
+  const pick = (kind: Kind) => {
+    const all = [...ideas(v).flatMap((i) => (i.move.t === "play" ? [i.move.cards] : [])), ...legal.map((h) => h.cards)].filter((c) => classify(c, v.settings)?.kind === kind);
+    const same = (c: readonly Card[]) => c.length === chosen.length && c.every((x) => chosen.includes(x));
+    sounds.pick();
+    setPicked(all[(all.findLastIndex(same) + 1) % all.length]!);
+  };
   const stuck = mine && v.top !== null && legal.length === 0;
   useEffect(() => {
     if (!stuck || !p.autoPass) return;
@@ -84,7 +94,8 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else if (ready) status = t(hand.kind);
   else status = t(v.mustPlay !== null ? "leadThree" : !v.top ? "yourLead" : stuck ? "nothingBeats" : "beatThis");
 
-  const table = layoutTable(v, W, H, chosen, p.sort, v.turns.length === 0);
+  const room = roomAbove(H, p.counter);
+  const table = layoutTable(v, W, H, chosen, p.sort, v.turns.length === 0, room.lift);
   const last = v.turns.findLastIndex((x) => x.cards);
   const big = last < v.round ? null : classify(v.turns[last]!.cards!, v.settings);
   const flash = big && big.cards.length === 5 ? { key: `${v.hand}-${last}`, text: t(big.kind), big: big.kind === "fourOfAKind" || big.kind === "straightFlush" } : null;
@@ -107,7 +118,13 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         }}
         onSwept={() => mine && setPicked((was) => tidy(was, (c) => legalHands(v, c), v.top?.cards.length ?? 0))}
         flash={flash}
-        above={p.counter && H >= 560 && <Counter left={left} />}
+        tips={[["tipSlide", mine && !stuck], ["tipKinds", mine && kinds.length > 0 && room.quick], ["tipTwos", mine && !stuck && !v.top]]}
+        above={(
+          <>
+            {room.counter && <Counter left={left} />}
+            {room.quick && kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(k), on: hand?.kind === k, pick: () => pick(k) }))} />}
+          </>
+        )}
         seats={others.map((s) => ({
           ...table.seats[s]!,
           face: face(s),

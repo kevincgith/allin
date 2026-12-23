@@ -5,8 +5,15 @@ import { LangContext, type Lang } from "./i18n";
 import { Lobby } from "./lobby/Lobby";
 import { ONLINE_OPEN } from "./online/server";
 import { useRoute } from "./route";
+import { useCloth } from "./ui/cloth";
 
 const Online = lazy(() => import("./online/Online"));
+
+// (The lobby, and an online table, choose their own.)
+function Dressed({ game }: { game: string }) {
+  useCloth(game);
+  return null;
+}
 
 const LANG_KEY = "allin.lang";
 
@@ -24,6 +31,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>(savedLang);
   const [place = "", which] = useRoute();
   const game = SCREENS.get(place);
+  const home = !game && place !== "online" && place !== "t" && place !== "cards";
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-HK" : "en";
     try {
@@ -34,6 +42,7 @@ export function App() {
   }, [lang]);
   return (
     <LangContext value={lang}>
+      {!home && <Dressed game={place} />}
       {game ? (
         <Suspense fallback={null}>{game}</Suspense>
       ) : ONLINE_OPEN && (place === "online" || place === "t") ? (

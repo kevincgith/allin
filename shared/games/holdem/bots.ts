@@ -158,7 +158,7 @@ const bot = (z: Style): Bot<View, Move> => (v, random) => {
 };
 
 // Bets and raises tell of better cards; so does staying in after a raise.
-const reading = (v: View, seat: number): number => {
+export const reading = (v: View, seat: number): number => {
   const raised = v.raises[seat]!;
   const paid = (v.put[seat]! + v.bets[seat]!) / v.settings.blind;
   return Math.min(6, 1 + raised * 1.3 + (paid > 1 ? 0.7 : 0) + Math.min(1.5, paid / 25));

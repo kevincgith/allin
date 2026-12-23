@@ -6,8 +6,8 @@
   "start_url": "/allin/",
   "scope": "/allin/",
   "display": "standalone",
-  "background_color": "#0a1f24",
-  "theme_color": "#0a1f24",
+  "background_color": "#136b4a",
+  "theme_color": "#136b4a",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },

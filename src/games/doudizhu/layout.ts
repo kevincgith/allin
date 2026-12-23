@@ -7,7 +7,7 @@ import { fan, type PlacedCard, row, type Spot } from "../../table/place";
 
 // You at the bottom, the next player on your right, the other on your left,
 // and the landlord's three cards along the top.
-export function layoutTable(v: View, W: number, H: number, picked: readonly Card[]) {
+export function layoutTable(v: View, W: number, H: number, picked: readonly Card[], lift = 0) {
   const me = v.seat ?? 0;
   const narrow = W < 620;
   const low = H < 480;
@@ -20,7 +20,7 @@ export function layoutTable(v: View, W: number, H: number, picked: readonly Card
 
   const plain = layoutHand([], W, H, [], null);
   const w = Math.min(plain.size * 0.88, 92);
-  const middle: Spot = { x: W / 2, y: Math.max(w * 0.7 + (low ? 14 : 100), Math.min(H * 0.43, plain.controls - 106 - w * 0.7)), w: 40, angle: 0 };
+  const middle: Spot = { x: W / 2, y: Math.max(w * 0.7 + (low ? 14 : 100), Math.min(H * 0.43, plain.controls - 106 - lift - w * 0.7)), w: 40, angle: 0 };
   const hand = layoutHand([...v.cards].sort((a, b) => byPower(b, a)), W, H, picked, bidding ? middle : null);
 
   // The three: small once play is under way.

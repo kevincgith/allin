@@ -110,6 +110,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
           call: justBid ? (v.bids[s] ? t("bidN", v.bids[s]!) : t("noBank")) : undefined,
         }))}
         controls={table.controls}
+        tips={[["tipBank", bidding], ["tipPeel", over && open === OPEN.none]]}
         status={status}
         tone={bidding || staking || over ? "mine" : undefined}
         you={

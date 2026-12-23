@@ -3,6 +3,7 @@ import { useWords } from "../i18n";
 import { useOnline } from "../online/context";
 import { Invite } from "../online/Invite";
 import { settings } from "../settings";
+import { tips } from "./tips";
 import { Choice, Sheet } from "./ui";
 
 export type Level = "easy" | "normal" | "strong";
@@ -39,6 +40,7 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
       {!online && level && onLevel && <Choice label={t("level")} value={level} options={(["easy", "normal", "strong"] as const).map((l) => [l, t(l)] as const)} onChange={onLevel} />}
       <Choice label={t("speed")} value={s.speed} options={(["slow", "medium", "fast", "still"] as const).map((v) => [v, t(v)] as const)} onChange={(speed) => settings.set({ speed })} />
       <OnOff label={t("sound")} value={s.sound} onChange={(sound) => settings.set({ sound })} />
+      <OnOff label={t("tips")} note={t("tipsNote")} value={tips.use().on} onChange={(on) => tips.set({ on, seen: "" })} />
       {extra}
       {!online && rules && (
         <>
@@ -53,6 +55,13 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
 }
 
 export function OnOff({ label, note, value, onChange }: { label: string; note?: string; value: boolean; onChange: (v: boolean) => void }) {
-  const t = useWords();
-  return <Choice label={label} note={note} value={value} options={[[true, t("on")], [false, t("off")]]} onChange={onChange} />;
+  return (
+    <label className="choice switch">
+      <span className="choice-label">
+        {label}
+        {note && <small>{note}</small>}
+      </span>
+      <input type="checkbox" role="switch" checked={value} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
 }

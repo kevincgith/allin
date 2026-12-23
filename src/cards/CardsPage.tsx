@@ -3,6 +3,7 @@ import { deal, fullDeck, shuffle } from "@allin/shared/cards/deck";
 import { useState } from "react";
 import { useWords } from "../i18n";
 import { secureRandom } from "../lib";
+import { Page } from "../ui/Page";
 import { CardBack, CardFace } from "./PlayingCard";
 
 const dealHand = (): Card[] => deal(shuffle(fullDeck(), secureRandom), 4, 13).hands[0]!.sort((a, b) => a - b);
@@ -12,11 +13,7 @@ export function CardsPage() {
   const t = useWords();
   const [hand, setHand] = useState(dealHand);
   return (
-    <main className="cards-page">
-      <header>
-        <a className="button" href="#/">{t("lobby")}</a>
-        <h1>{t("cards")}</h1>
-      </header>
+    <Page title={t("cards")} back="#/" wide>
       <section>
         <div className="heading">
           <h2>{t("hand")}</h2>
@@ -42,6 +39,6 @@ export function CardsPage() {
           <CardBack />
         </div>
       </section>
-    </main>
+    </Page>
   );
 }

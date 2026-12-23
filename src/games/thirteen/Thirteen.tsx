@@ -14,6 +14,7 @@ import { sounds } from "../../table/sound";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { Example } from "../../ui/Example";
+import { Quick } from "../../ui/Quick";
 import { GameMenu } from "../../ui/GameMenu";
 import { signed } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
@@ -68,6 +69,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     setPicked(null);
     setMine({ ...now, rows: ways[hinted.current.at++ % ways.length]!.rows.map(show) as Rows });
   };
+  const plain = (r: Rows) => r.map((x) => [...x].sort((a, b) => a - b).join()).join("/");
+  const lay = (to: Rows) => {
+    sounds.play();
+    setPicked(null);
+    setMine({ ...now, rows: to.map(show) as Rows });
+  };
   const values = rows.map(pokerValue);
   const good = inOrder(rows);
   const gift = useMemo(() => (v.settings.specials && !v.mine ? special(v.cards) : null), [v]);
@@ -90,6 +97,11 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   }, [r, live, open, v.hand, me]);
   const over = r !== null && open === END;
 
+  // The best few by name, front row first: only the best of any one name.
+  const named = [...ways.reduce((all, w) => {
+    const text = w.rows.map((x) => t(NAMES[pokerKind(pokerValue(x))])).join(" / ");
+    return all.has(text) ? all : all.set(text, w);
+  }, new Map<string, (typeof ways)[number]>())].slice(0, 3);
   const table = layoutTable(v, rows, W, H, picked === null ? [] : [picked], open);
   let status = "";
   if (over) status = v.mine?.special ? t(v.mine.special) : r.homeRun !== null ? t("sweepsAll", name(r.homeRun)) : [0, 1, 2, 3]
@@ -127,6 +139,10 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           acting: !v.ready[s],
         }))}
         controls={table.controls}
+        tips={[["tipLayouts", table.quick && ways.length > 0]]}
+        above={table.quick && (
+          <Quick all={named.map(([text, w]) => ({ key: text, text, on: plain(w.rows) === plain(rows), pick: () => lay(w.rows) }))} />
+        )}
         status={over ? <>
           <b className={`mine-score${r.deltas[me]! > 0 ? " up" : ""}`}>{signed(r.deltas[me]!)}</b>
           <span className="sweeps">{status}</span>

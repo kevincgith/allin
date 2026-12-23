@@ -14,6 +14,7 @@ import { layoutTable as layoutBank, OPEN } from "./banking/layout";
 import { layoutTable as layoutThirteen } from "./thirteen/layout";
 import { layoutTable as layoutDouDizhu } from "./doudizhu/layout";
 import { layoutTable } from "./bigtwo/layout";
+import { roomAbove } from "../table/room";
 
 const SCREENS = { "iPhone SE": [375, 647], "iPhone 15": [393, 759], "Pro Max": [430, 839], "small Android": [360, 640], sideways: [724, 372], iPad: [820, 1180], laptop: [1280, 720] } as const;
 
@@ -115,6 +116,21 @@ it("fits hold'em on every screen, the board and every hand clear of each other",
       expect(a.l >= 0 && a.r <= W && a.b <= t.controls - 105, name).toBe(true);
       if (a.of === "h0" || a.of === "t") expect(a.r - a.l, name).toBeGreaterThan(43);
       for (const b of boxes) if (a !== b) expect(a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b, name).toBe(false);
+    }
+  }
+});
+
+it("keeps the cards to beat clear of the counter and the picks over the buttons", () => {
+  const two = bigTwo.viewFor(bigTwo.start(DEFAULT_SETTINGS, seededRandom(1)).state, 0);
+  const turns = [{ seat: 1, cards: [40, 41, 42] }];
+  for (const [name, [W, H]] of Object.entries({ ...SCREENS, "first iPhone SE": [320, 568] as const })) {
+    for (const counter of [true, false]) {
+      const { lift } = roomAbove(H, counter);
+      for (const t of [layoutTable({ ...two, turns, round: 0 }, W, H, [], "rank", false, lift), layoutDouDizhu({ ...landlord(), turns, round: 0 }, W, H, [], lift)]) {
+        const pile = t.cards.filter((c) => c.id.startsWith("c") && !c.tap);
+        expect(pile, name).toHaveLength(3);
+        for (const c of pile) expect(c.y + c.w * 0.7, `${name}, counter ${counter}`).toBeLessThanOrEqual(t.controls - 100 - lift + 0.5);
+      }
     }
   }
 });

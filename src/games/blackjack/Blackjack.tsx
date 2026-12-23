@@ -1,6 +1,6 @@
 import type { Card } from "@allin/shared/cards/card";
 import { advise, type Choice } from "@allin/shared/games/blackjack/advice";
-import { blackjack, type Event, isBlackjack, LEAST, MOST, type Move, type Outcome, type State, total, type View } from "@allin/shared/games/blackjack/game";
+import { count, blackjack, type Event, isBlackjack, LEAST, MOST, type Move, type Outcome, type State, total, type View } from "@allin/shared/games/blackjack/game";
 import { START_CHIPS } from "@allin/shared/games/chips";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useWords, type Word } from "../../i18n";
@@ -100,11 +100,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   let buttons: ReactNode;
   let buttonsClass = "two";
   if (v.phase === "bet") {
-    buttonsClass = "three";
+    buttonsClass = "betting";
     buttons = (
       <>
         <button className="tool" onClick={() => prefs.set({ bet: LEAST })}><Icon name="close" />{t("clear")}</button>
         <button className="tool" onClick={() => setBet(bet * 2)}><b>{"\u00d7"}2</b>{t("twice")}</button>
+        <button className="tool" onClick={() => setBet(Math.min(purse, MOST))}><b>{amount(Math.min(purse, MOST))}</b>{t("most")}</button>
         <button className="gold" onClick={start}>{t("dealNow")}</button>
       </>
     );
@@ -136,15 +137,15 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else {
     buttonsClass = "play";
     const button = (choice: Choice, on: boolean) => (
-      <button className={best === choice ? "gold" : ""} disabled={!mine || !on} onClick={() => act({ t: choice })}>{t(choice)}</button>
+      <button className={`${choice === "hit" ? "gold" : ""}${best === choice ? " best" : ""}`} disabled={!mine || !on} onClick={() => act({ t: choice })}>{t(choice)}</button>
     );
     buttons = (
       <>
         <button className="tool" disabled={!mine} onClick={() => setHinted(v)}><Icon name="hint" />{t("hint")}</button>
+        {v.can.split && button("split", true)}
+        {v.can.double && button("double", true)}
         {button("stand", true)}
         {button("hit", true)}
-        {button("double", v.can.double)}
-        {button("split", v.can.split)}
       </>
     );
   }
@@ -160,6 +161,10 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         size={W && Math.max(table.size, 1)}
         seats={[{ x: table.dealer.x, y: table.dealer.y, face: "lady", name: t("dealer") }]}
         controls={table.controls}
+        tips={[
+          ["tipSplit", mine && v.can.split && [1, 8].includes(count(me.hands[v.turn!.hand]!.cards[0]!))],
+          ["tipStand", mine && !best && count(v.dealer[0]!) >= 2 && count(v.dealer[0]!) <= 6 && total(me.hands[v.turn!.hand]!.cards).n >= 13 && !total(me.hands[v.turn!.hand]!.cards).soft],
+        ]}
         status={status}
         tone="mine"
         above={

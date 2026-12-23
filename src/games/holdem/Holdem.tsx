@@ -2,6 +2,7 @@ import type { Card } from "@allin/shared/cards/card";
 import { bestOf, type PokerKind, pokerKind, pokerValue } from "@allin/shared/cards/poker";
 import { START_CHIPS } from "@allin/shared/games/chips";
 import type { Level } from "@allin/shared/games/holdem/bots";
+import { advise } from "@allin/shared/games/holdem/advice";
 import { type Act, cardsUp, type Event, holdem, type Move, type State, type View } from "@allin/shared/games/holdem/game";
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useWords, type Word } from "../../i18n";
@@ -18,6 +19,7 @@ import { Chip, Flights } from "../../ui/Chips";
 import { Example } from "../../ui/Example";
 import { GameMenu } from "../../ui/GameMenu";
 import { useSeats } from "../../ui/seats";
+import { Icon } from "../../ui/ui";
 import { HoldemRules } from "../rules";
 import { layoutTable } from "./layout";
 
@@ -27,6 +29,8 @@ const NAMES: Record<PokerKind, Word> = {
   highCard: "highCard", onePair: "onePair", twoPairs: "twoPairs", threeKind: "threeKind", straight: "straight", flush: "flush", fullHouse: "fullHouse", fourKind: "fourOfAKind", straightFlush: "straightFlush",
 };
 const ACTS: Record<Act, Word> = { fold: "fold", check: "check", call: "called", bet: "betWord", raise: "raise", allIn: "allIn" };
+
+interface Early { hand: number; street: number; what: "checkFold" | "call" | "any"; owed: number }
 
 const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
 
@@ -126,6 +130,31 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   };
   const facing = v.bets.some((n) => n > 0) || v.street === 0;
 
+  // Chosen while the others think: done as soon as it's your turn. To call an
+  // exact bet, only if it's still that.
+  const ahead = !r && !v.folded[me] && v.turn !== null && v.turn !== me && v.chips[me]! > 0;
+  const [early, setEarly] = useState<Early | null>(null);
+  const plan = early && early.hand === v.hand && early.street === v.street && (early.what !== "call" || early.owed === owed) ? early : null;
+  const meant = plan?.what;
+  useEffect(() => {
+    if (!mine || !meant) return;
+    const timer = setTimeout(() => {
+      setEarly(null);
+      session.play({ t: meant === "checkFold" && owed > 0 ? "fold" : "call" });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [mine, meant, owed, session]);
+  const choose = (what: Early["what"]) => {
+    sounds.pick();
+    setEarly(meant === what ? null : { hand: v.hand, street: v.street, what, owed });
+  };
+
+  // ---- A hint: your chances, and what they're worth.
+  const [hinted, setHinted] = useState<{ on: View; win: number; move: Move } | null>(null);
+  const help = hinted?.on === v && mine ? hinted : null;
+  const calling = owed > 0 ? (owed === v.chips[me] ? t("allIn") : t("callBet", amount(owed))) : t("check");
+  const helped = help && t("oddsBest", Math.round(help.win * 100), help.move.t === "fold" ? t("fold") : help.move.t === "call" ? calling : t(facing ? "raise" : "betWord"));
+
   const chips = (s: number) => amount(v.chips[s]! - (r && !paid ? r.won[s]! : 0));
   let status: ReactNode = "";
   if (paid) {
@@ -137,6 +166,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
       </>
     );
   } else if (r) status = "";
+  else if (helped) status = helped;
   else if (mine) status = given === v.hand && v.street === 0 ? t("given", amount(START_CHIPS)) : t("yourTurn");
   else if (v.folded[me]) status = t("youFolded");
   else if (v.turn !== null && v.turn !== me) status = t("thinking", name(v.turn));
@@ -157,12 +187,18 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         <button className="gold" onClick={() => act({ t: "raise", to })}>{to === most ? `${t("allIn")} ${amount(to)}` : t(facing ? "raiseTo" : "betTo", amount(to))}</button>
       </>
     );
+  } else if (ahead) {
+    buttonsClass = "early";
+    buttons = ([["checkFold", t("checkFold")], ["call", calling], ["any", t("callAny")]] as const).map(([what, text]) => (
+      <button key={what} className={meant === what ? "on" : ""} aria-pressed={meant === what} onClick={() => choose(what)}>{text}</button>
+    ));
   } else
     buttons = (
       <>
-        <button disabled={!mine || owed === 0} onClick={() => act({ t: "fold" })}>{t("fold")}</button>
-        <button disabled={!mine} onClick={() => act({ t: "call" })}>{owed > 0 ? (owed === v.chips[me] ? t("allIn") : t("callBet", amount(owed))) : t("check")}</button>
-        <button className="gold" disabled={!mine || !v.can.raise} onClick={() => { sounds.pick(); setSize(v.street === 0 ? Math.max(least, Math.min(most, Math.max(top * 3, v.settings.blind * 2.5))) : part(0.5)); }}>{t(facing ? "raise" : "betWord")}</button>
+        <button className="tool" disabled={!mine} onClick={() => setHinted({ on: v, ...advise(v, Math.random) })}><Icon name="hint" />{t("hint")}</button>
+        <button className={help?.move.t === "fold" ? "best" : ""} disabled={!mine || owed === 0} onClick={() => act({ t: "fold" })}>{t("fold")}</button>
+        <button className={help?.move.t === "call" ? "best" : ""} disabled={!mine || !!meant} onClick={() => act({ t: "call" })}>{calling}</button>
+        <button className={`gold${help?.move.t === "raise" ? " best" : ""}`} disabled={!mine || !v.can.raise || !!meant} onClick={() => { sounds.pick(); setSize(v.street === 0 ? Math.max(least, Math.min(most, Math.max(top * 3, v.settings.blind * 2.5))) : part(0.5)); }}>{t(facing ? "raise" : "betWord")}</button>
       </>
     );
 
@@ -188,6 +224,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           call: spoke?.t === "act" && spoke.seat === s && !v.result?.shown[s] ? t(ACTS[spoke.act]) : undefined,
         }))}
         controls={table.controls}
+        tips={[["tipEarly", ahead && !meant], ["tipOdds", mine && !help && !sizing], ["tipFold", mine && !help && !sizing && v.street === 0 && owed > 0]]}
         status={status}
         tone="mine"
         above={

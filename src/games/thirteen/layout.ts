@@ -26,14 +26,16 @@ export function layoutTable(v: View, rows: Rows, W: number, H: number, picked: r
 
   // Yours: as large as fits between theirs and the buttons.
   const controls = H - 8;
+  const quick = !low && !short && !v.mine && !v.result; // room for ready-made layouts
+  const foot = !low && !short ? 154 : 106;
   const from = low ? 14 : under + (short ? 26 : 32);
   const label = low ? 6 : short ? 20 : 25; // above each row
-  const room = (controls - 106 - from) / 3 - label;
+  const room = (controls - foot - from) / 3 - label;
   const mineAcross = low ? W * 0.45 - 86 : W;
   const size = Math.min((mineAcross - 20) / 5.25, room / CARD_RATIO, 96);
   const high = size * CARD_RATIO;
   const x = low ? W - Math.max(16, W * 0.04 - 30) - size * 2.6 : W / 2;
-  const slack = Math.max(0, controls - 106 - from - 3 * (high + label)) / 2;
+  const slack = Math.max(0, controls - foot - from - 3 * (high + label)) / 2;
   const mineY = (r: number) => from + slack + label + high / 2 + r * (high + label);
 
   const middle: Spot = { x: W / 2, y: H * 0.42, w: 40, angle: 0 };
@@ -59,7 +61,7 @@ export function layoutTable(v: View, rows: Rows, W: number, H: number, picked: r
     });
   }
   return {
-    size, cards, seats, controls,
+    size, cards, seats, controls, quick,
     under,
     tags: SIZES.map((n, r) => (low ? { x: x - size * (n === 3 ? 1.6 : 2.65) - 8, y: mineY(r) } : { x, y: mineY(r) - high / 2 - label / 2 })),
     side: low,

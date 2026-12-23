@@ -2,12 +2,12 @@
 // table, by whoever set it up.
 import type { ReactNode } from "react";
 import { BASES } from "@allin/shared/games/banking/game";
-import type { Settings as BigTwo } from "@allin/shared/games/bigtwo/game";
+import { DEFAULT_SETTINGS as BIG_TWO_USUAL, type Settings as BigTwo } from "@allin/shared/games/bigtwo/game";
 import type { Settings as DouDizhu } from "@allin/shared/games/doudizhu/game";
 import { BLINDS } from "@allin/shared/games/holdem/game";
-import type { Settings as Thirteen } from "@allin/shared/games/thirteen/game";
+import { DEFAULT_SETTINGS as THIRTEEN_USUAL, type Settings as Thirteen } from "@allin/shared/games/thirteen/game";
 import type { GameId, Settings } from "@allin/shared/online/games";
-import { useWords } from "../i18n";
+import { useWords, type Word } from "../i18n";
 import { amount } from "../ui/amount";
 import { OnOff } from "../ui/GameMenu";
 import { Choice } from "../ui/ui";
@@ -17,10 +17,35 @@ interface Props<S> {
   onChange: (change: Partial<S>) => void;
 }
 
+// Whole sets of rules, at a tap.
+function Presets<S extends object>({ all, value, onChange }: Props<S> & { all: readonly (readonly [Word, S])[] }) {
+  const t = useWords();
+  return (
+    <div className="presets" role="group" aria-label={t("presets")}>
+      {all.map(([name, rules]) => {
+        const on = (Object.keys(rules) as (keyof S)[]).every((k) => rules[k] === value[k]);
+        return <button key={name} type="button" className={on ? "on" : ""} aria-pressed={on} onClick={() => onChange(rules)}>{t(name)}</button>;
+      })}
+    </div>
+  );
+}
+
+const BIG_TWO: readonly (readonly [Word, BigTwo])[] = [
+  ["presetStandard", BIG_TWO_USUAL],
+  ["presetSimple", { ...BIG_TWO_USUAL, multiply: false, topCard: false }],
+  ["presetStrict", { ...BIG_TWO_USUAL, lead: "threeOfDiamonds", passing: "out" }],
+];
+const THIRTEEN: readonly (readonly [Word, Thirteen])[] = [
+  ["presetStandard", THIRTEEN_USUAL],
+  ["presetSimple", { gun: false, homeRun: false, specials: false }],
+  ["presetBig", { gun: true, homeRun: true, specials: true }],
+];
+
 export function BigTwoRules({ value: v, onChange }: Props<BigTwo>) {
   const t = useWords();
   return (
     <>
+      <Presets all={BIG_TWO} value={v} onChange={onChange} />
       <Choice label={t("straightsRule")} value={v.straights} options={[["two", "A2345"], ["ace", "10JQKA"]]} onChange={(straights) => onChange({ straights })} />
       <Choice label={t("flushesRule")} value={v.flushes} options={[["suit", t("bySuit")], ["rank", t("byRank")]]} onChange={(flushes) => onChange({ flushes })} />
       <Choice label={t("leadRule")} value={v.lead} options={[["winner", t("winner")], ["threeOfDiamonds", t("threeOfDiamonds")]]} onChange={(lead) => onChange({ lead })} />
@@ -40,6 +65,7 @@ export function ThirteenRules({ value: v, onChange }: Props<Thirteen>) {
   const t = useWords();
   return (
     <>
+      <Presets all={THIRTEEN} value={v} onChange={onChange} />
       <OnOff label={t("gunRule")} note={t("gunNote")} value={v.gun} onChange={(gun) => onChange({ gun })} />
       <OnOff label={t("homeRunRule")} value={v.homeRun} onChange={(homeRun) => onChange({ homeRun })} />
       <OnOff label={t("specialsRule")} value={v.specials} onChange={(specials) => onChange({ specials })} />

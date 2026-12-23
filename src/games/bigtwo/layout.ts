@@ -10,7 +10,7 @@ import { fan, type PlacedCard, type Spot } from "../../table/place";
 export const sortCards = (cards: readonly Card[], by: "rank" | "suit"): Card[] =>
   [...cards].sort(by === "rank" ? byValue : (a, b) => suitOf(a) - suitOf(b) || power(a) - power(b));
 
-export function layoutTable(v: View, W: number, H: number, picked: readonly Card[], sort: "rank" | "suit", dealing: boolean) {
+export function layoutTable(v: View, W: number, H: number, picked: readonly Card[], sort: "rank" | "suit", dealing: boolean, lift = 0) {
   const me = v.seat ?? 0;
   const narrow = W < 620;
   const low = H < 480; // a phone on its side
@@ -22,7 +22,7 @@ export function layoutTable(v: View, W: number, H: number, picked: readonly Card
 
   const plain = layoutHand([], W, H, [], null);
   const w = Math.min(plain.size * 0.92, 92);
-  const middle: Spot = { x: low ? W * 0.56 : W / 2, y: Math.max(w * 0.7 + 14, Math.min(H * 0.45, plain.controls - 106 - w * 0.7)), w: 40, angle: 0 };
+  const middle: Spot = { x: low ? W * 0.56 : W / 2, y: Math.max(w * 0.7 + 14, Math.min(H * 0.45, plain.controls - 106 - lift - w * 0.7)), w: 40, angle: 0 };
   const hand = layoutHand(sortCards(v.cards, sort), W, H, picked, dealing ? middle : null);
 
   const backs: PlacedCard[] = v.result ? [] : [1, 2, 3].flatMap((i) => {

@@ -1,6 +1,6 @@
 import { GAME_IDS, type GameId, ONLINE } from "@allin/shared/online/games";
 import { CODE_LENGTH, NAME_LENGTH, readCode, readName, type Setup, type TableView, TIMERS } from "@allin/shared/online/protocol";
-import { type ReactNode, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { GAMES } from "../games/registry";
 import { HouseRules } from "../games/rules";
 import { SCREENS } from "../games/screens";
@@ -9,7 +9,9 @@ import { kept } from "../settings";
 import { load } from "../store";
 import { Avatar } from "../ui/Avatar";
 import { PLAYERS } from "../ui/players";
-import { Choice, Icon } from "../ui/ui";
+import { useCloth } from "../ui/cloth";
+import { Page } from "../ui/Page";
+import { Choice } from "../ui/ui";
 import { OnlineContext } from "./context";
 import { Invite } from "./Invite";
 import { OnlineTable } from "./OnlineTable";
@@ -22,20 +24,6 @@ export default function Online({ code: wanted }: { code?: string }) {
   const { name } = me.use();
   const code = wanted ? readCode(wanted) : null;
   return code && name ? <AtTable key={code} code={code} name={name} /> : <Door code={code} />;
-}
-
-function Page({ title, back, children, foot }: { title: ReactNode; back: string; children: ReactNode; foot?: ReactNode }) {
-  const t = useWords();
-  return (
-    <main className="online">
-      <header>
-        <a className="round" href={back} aria-label={t("lobby")}><Icon name="back" /></a>
-        <h1>{title}</h1>
-      </header>
-      <div className="online-body">{children}</div>
-      {foot && <footer>{foot}</footer>}
-    </main>
-  );
 }
 
 // Your name, then a table of your own or a friend's.
@@ -89,6 +77,7 @@ function AtTable({ code, name }: { code: string; name: string }) {
   const line = useSyncExternalStore(link.subscribe, link.get);
   useEffect(() => link.open(), [link]);
   const { table, session, lost, said, trouble } = line;
+  useCloth(table?.game ?? "");
   const online = useMemo(() => (table && session ? { table, link, session, lost, said } : null), [table, link, session, lost, said]);
   if (trouble)
     return (

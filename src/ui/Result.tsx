@@ -22,6 +22,7 @@ export interface ResultRow {
 export function Result({ title, about, rows, session }: { title: string; about?: ReactNode; rows: ResultRow[]; session: Pick<Session<unknown, never, unknown>, "nextHand"> }) {
   const t = useWords();
   const { name, face } = useSeats(rows.length);
+  const long = rows.some((r) => r.cards.length > 7);
   return (
     <div className="result">
       <Sheet
@@ -38,7 +39,7 @@ export function Result({ title, about, rows, session }: { title: string; about?:
               <b>{name(r.seat)}</b>
               <small>{r.note}</small>
             </div>
-            <div className={`mini${r.cards.length > 7 ? " many" : ""}`}>
+            <div className={`mini${long ? " many" : ""}`}>
               {r.cards.map((c) => (
                 <CardFace key={c} card={c} />
               ))}

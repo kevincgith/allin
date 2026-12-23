@@ -5,6 +5,8 @@ import { useOnline } from "../online/context";
 import { pace } from "../settings";
 import { Avatar, type Face } from "../ui/Avatar";
 import { useSeats } from "../ui/seats";
+import { TipLine } from "../ui/TipLine";
+import { type Tip, useTip } from "../ui/tips";
 import { Icon } from "../ui/ui";
 import { CardLayer } from "./CardLayer";
 import type { PlacedCard } from "./place";
@@ -39,6 +41,7 @@ export function GameTable(p: {
   controls: number;
   status?: ReactNode;
   tone?: "mine" | "warn";
+  tips?: readonly Tip[]; // the first that fits and hasn't been seen shows as the status
   above?: ReactNode; // over the status line
   you?: ReactNode; // your own name plate
   buttons?: ReactNode;
@@ -49,6 +52,7 @@ export function GameTable(p: {
   const t = useWords();
   const online = useOnline();
   const said = online?.said;
+  const tip = useTip(p.tips);
   const { others } = useSeats(p.seats.length + 1);
   return (
     <div className="stage" ref={p.stage} style={{ "--pace": pace() } as CSSProperties}>
@@ -86,7 +90,7 @@ export function GameTable(p: {
             {online && <TurnClock />}
             <div className={`status ${p.tone ?? ""}`}>
               {p.you}
-              <span>{p.status}</span>
+              {tip ? <TipLine key={tip} word={tip} /> : <span>{p.status}</span>}
             </div>
             <div className={`buttons ${p.buttonsClass ?? ""}`} inert={online?.lost}>{p.buttons}</div>
           </div>
