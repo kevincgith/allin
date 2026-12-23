@@ -30,8 +30,11 @@ export function layoutTable(v: View, rows: Rows, W: number, H: number, picked: r
 
   // Yours: as large as fits between theirs and the buttons.
   const controls = H - 8;
-  const quick = !low && !short && !v.mine && !v.result; // room for ready-made layouts
-  const foot = !low && !short ? 170 : 106;
+  // Ready-made layouts get a row of their own only where the cards needn't
+  // shrink for it.
+  const roomy = !low && H >= 830;
+  const quick = roomy && !v.mine && !v.result;
+  const foot = roomy ? 170 : 106;
   const from = low ? 14 : under + (tiny ? 14 : short ? 26 : 32);
   const label = low ? 6 : short ? 20 : 25; // above each row
   const room = (controls - foot - from) / 3 - label;
@@ -71,6 +74,7 @@ export function layoutTable(v: View, rows: Rows, W: number, H: number, picked: r
     under,
     tags: SIZES.map((n, r) => (low ? { x: x - size * (n === 3 ? 1.6 : 2.65) - 8, y: mineY(r) } : { x, y: mineY(r) - high / 2 - label / 2 })),
     side: low,
+    terse: low && H < 340, // no room for a third line: with a score up, which row it is goes unsaid
   };
 }
 

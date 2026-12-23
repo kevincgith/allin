@@ -18,12 +18,12 @@ import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { Example } from "../../ui/Example";
 import { Quick } from "../../ui/Quick";
-import { GameMenu, OnOff } from "../../ui/GameMenu";
+import { GameMenu } from "../../ui/GameMenu";
 import { signed } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
 import { Result } from "../../ui/Result";
 import { Suit } from "../../ui/Suit";
-import { Crown, Icon } from "../../ui/ui";
+import { Crown, Icon, OnOff } from "../../ui/ui";
 import { DouDizhuRules } from "../rules";
 import { layoutTable } from "./layout";
 

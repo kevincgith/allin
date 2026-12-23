@@ -21,6 +21,7 @@ const LOOK = lookOf({
     const { type, bull, cards: best } = read(cards);
     return { cards: best, gap: type === "bull" && bull > 0 };
   },
+  pays: (t) => [t("feltNiu"), t("feltNiu1"), t("feltNiu2")],
   how: (t) => (
     <>
       <p>{t("niu1")}</p>

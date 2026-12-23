@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { CardsPage } from "./cards/CardsPage";
 import { SCREENS } from "./games/screens";
 import { LangContext, type Lang } from "./i18n";
 import { Lobby } from "./lobby/Lobby";
@@ -32,7 +31,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>(savedLang);
   const [place = "", which] = useRoute();
   const game = SCREENS.get(place);
-  const home = !game && place !== "online" && place !== "t" && place !== "cards";
+  const home = !game && place !== "online" && place !== "t";
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-HK" : "en";
     try {
@@ -49,10 +48,8 @@ export function App() {
         <Suspense fallback={<div className="table" />}>{game}</Suspense>
       ) : ONLINE_OPEN && (place === "online" || place === "t") ? (
         <Suspense fallback={null}><Online code={place === "t" ? which : undefined} /></Suspense>
-      ) : place === "cards" ? (
-        <CardsPage />
       ) : (
-        <Lobby onSwitchLang={() => setLang(lang === "en" ? "zh" : "en")} />
+        <Lobby lang={lang} onLang={setLang} />
       )}
       </Mishap>
     </LangContext>

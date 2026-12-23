@@ -9,8 +9,7 @@ import { DEFAULT_SETTINGS as THIRTEEN_USUAL, type Settings as Thirteen } from "@
 import type { GameId, Settings } from "@allin/shared/online/games";
 import { useWords, type Word } from "../i18n";
 import { amount } from "../ui/amount";
-import { OnOff } from "../ui/GameMenu";
-import { Choice } from "../ui/ui";
+import { Choice, OnOff } from "../ui/ui";
 
 interface Props<S> {
   value: S;

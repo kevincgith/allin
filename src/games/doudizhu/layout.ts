@@ -12,14 +12,15 @@ export function layoutTable(v: View, W: number, H: number, picked: readonly Card
   const me = v.seat ?? 0;
   const narrow = W < 620;
   const low = H < 480;
-  const sideY = H * (low ? 0.3 : 0.22);
+  const plain = layoutHand([], W, H, [], null);
+  // (Low, their names stay clear of your line and the buttons.)
+  const sideY = low ? Math.max(84, Math.min(H * 0.3, plain.controls - 162)) : H * 0.22;
   const edge = narrow ? 42 : Math.max(60, W / 2 - 400);
   const places = [{ x: W / 2, y: H * 0.62 }, { x: W - edge, y: sideY }, { x: edge, y: sideY }];
   const at = (s: number) => places[(s - me + 3) % 3]!;
   const bidding = v.landlord === null;
   const started = v.turns.length > 0;
 
-  const plain = layoutHand([], W, H, [], null);
   const w = Math.min(plain.size * 0.88, 92);
   const middle: Spot = { x: W / 2, y: Math.max(w * 0.7 + (low ? 14 : 114), Math.min(H * 0.43, plain.controls - 106 - lift - w * 0.7)), w: 40, angle: 0 };
   const hand = layoutHand([...v.cards].sort((a, b) => byPower(b, a)), W, H, picked, bidding ? middle : null);
@@ -38,7 +39,7 @@ export function layoutTable(v: View, W: number, H: number, picked: readonly Card
 
   const backs: PlacedCard[] = v.result ? [] : [1, 2].flatMap((i) => {
     const s = (me + i) % 3;
-    return fan(v.counts[s]!, at(s), (narrow ? 42 : 52) + (seatSize(H) - 54) / 2, narrow ? 30 : 38, i === 1 ? 270 : 90).map((spot, k) => ({
+    return fan(v.counts[s]!, at(s), (narrow || low ? 42 : 52) + (seatSize(H) - 54) / 2, narrow || low ? 30 : 38, i === 1 ? 270 : 90).map((spot, k) => ({
       ...spot, id: `b${s}-${k}`, card: null, z: 10 + k, from: bidding ? middle : { ...top, w: kw, angle: 0 }, delay: bidding ? k * 45 + s * 12 : 500,
     }));
   });

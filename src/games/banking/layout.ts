@@ -29,7 +29,7 @@ export function layoutTable(v: View, size: number, W: number, H: number, open: n
 
   const controls = H - 8;
   const floor = controls - 106;
-  const room = floor - under - (low ? 48 : 96);
+  const room = floor - under - (low ? (H < 340 ? 40 : 48) : 96);
   const mineW = Math.min((W - 48) / (size === 5 ? 5.35 : 3.2), room / CARD_RATIO, size === 5 ? 92 : 128);
   const high = mineW * CARD_RATIO;
   const mineY = low ? floor - high / 2 - 2 : Math.min(floor - high / 2 - 16, under + 96 + (floor - under - 96) / 2);
@@ -52,10 +52,14 @@ export function layoutTable(v: View, size: number, W: number, H: number, open: n
     const xs = spread(held, seats[s]!.x, Math.min(small * 1.04, (wide - 14 - small) / (size - 1)), up?.gap ? small * 0.14 : 0);
     for (let i = 0; i < held; i++) cards.push({ id: `b${s}-${i}`, card: up ? up.cards[i]! : null, x: xs[i]!, y: seats[s]!.y + down + (small * CARD_RATIO) / 2, w: small, angle: 0, z: 20 + s * 10 + i, turns: true, from: middle, delay: i * 90 + s * 25 });
   }
+  // Printed on the cloth: where everyone's cards go, and under yours, what
+  // the table pays.
+  const slots = [0, 1, 2, 3].flatMap((s) => (s === me ? spread(size, W / 2, mineW * 1.05, 0).map((x) => ({ x, y: mineY, w: mineW })) : spread(size, seats[s]!.x, Math.min(small * 1.04, (wide - 14 - small) / (size - 1)), 0).map((x) => ({ x, y: theirs - (top - seats[s]!.y), w: small }))));
+  const pays = { x: W / 2, y: (mineY + high / 2 + floor) / 2 + 4, w: Math.min(W - 60, 430) };
   const deck = low || mineY - high / 2 - under < 190 ? null : { x: middle.x, y: middle.y - 8, w: 46 };
   return {
-    deck, foot: seats.map((s) => s.y + down + small * CARD_RATIO), shape: tableShape(W, controls, top - back, { dx: wide, dy: back }),
-    note: deck ? deck.y + 50 : middle.y + 12, size: mineW, cards, seats, controls, under, last: { x: mine[size - 1]!, y: mineY, w: mineW }, mine: { x: W / 2, top: mineY - high / 2 },
+    deck, slots, pays: !low && floor - mineY - high / 2 > pays.w * 0.27 ? pays : null, foot: seats.map((s) => s.y + down + small * CARD_RATIO), shape: tableShape(W, controls, top - back, { dx: wide, dy: back }),
+    note: deck ? deck.y + 50 : Math.min(middle.y + 12, mineY - high / 2 - 49), size: mineW, cards, seats, controls, under, last: { x: mine[size - 1]!, y: mineY, w: mineW }, mine: { x: W / 2, top: mineY - high / 2 },
     // Your stake, then what you hold: over your cards, or beside them where it's low.
     tag: low ? { x: W / 2 + mineW * size * 0.55 + 62, y: mineY } : { x: W / 2, y: mineY - high / 2 - 19 }, low,
   };

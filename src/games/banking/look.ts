@@ -13,6 +13,7 @@ interface Own {
   name: (cards: readonly Card[], t: Say) => string;
   show: (cards: readonly Card[]) => { cards: Card[]; gap: boolean }; // as it reads best
   how: (t: Say) => ReactNode;
+  pays: (t: Say) => [string, string, string]; // printed on the table
 }
 
 export const lookOf = (own: Own) => ({

@@ -42,6 +42,11 @@ export function layoutTable(v: View, seat: number, W: number, H: number, shown: 
   // The rules, printed on an arc between the dealer and you.
   const gap = y - high / 2 - 34 - (dealerY + high / 2 + 22);
   const rules = low || gap < 76 ? null : { x: W / 2, y: dealerY + high / 2 + 22 + gap / 2, w: Math.min(W - 40, 460) };
+  // Where you bet: under the rules if there's room, else in their place.
+  const [below, above] = [rules ? rules.y + rules.w * 0.115 : 0, floor - 76];
+  const under = rules !== null && above - below > 104;
+  const from = under ? below : dealerAt.y + 62;
+  const stake = { rules: under, size: low ? 104 : Math.min(150, above - from - 14) };
   const bank = low || mine.length > 1 || H < 720 ? null : { x: W / 2 - Math.min(w * 1.24, W / 2 - 52), y: floor - 6 };
-  return { shoe, rules, bank, shape: tableShape(W, controls, dealerAt.y - (low ? 0 : 14)), size: w, cards, dealer: { ...dealerAt, cardsY: dealerY, foot: dealerY + high / 2 }, hands, controls, mine: { x: mid, y: low ? top + high / 2 : (dealerY + high / 2 + floor - 40) / 2 }, low };
+  return { shoe, rules, bank, shape: tableShape(W, controls, dealerAt.y - (low ? 0 : 14)), size: w, cards, dealer: { ...dealerAt, cardsY: dealerY, foot: dealerY + high / 2 }, hands, controls, stake, mine: { x: low ? Math.max(mid, W / 2 + 180) : mid, y: low ? top + high / 2 : (from + above) / 2 }, low };
 }

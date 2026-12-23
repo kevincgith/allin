@@ -60,7 +60,7 @@ export function layoutTable(v: View, W: number, H: number, up: number, open: boo
     pot: { x: low ? (W - wide) / 2 : left, y: low ? from - 13 : from - 19 },
     slots: row(5, left, boardW * 1.05).slice(up).map((x) => ({ left: x, top: boardY, width: boardW })),
     mine: { x: mineX, y: mineY },
-    tag: { x: mineX, y: mineTop - (low ? 0 : 16) },
+    tag: low ? { x: mineX + mineW * 1.05 + 46, y: mineY + 28 } : { x: mineX, y: mineTop - 16 },
     bet: low ? { x: mineX + mineW * 1.05 + 46, y: mineY } : { x: Math.min(W - 56, mineX + mineW * 1.05 + (W / 2 - mineW * 1.05) / 2), y: mineY },
   };
 }

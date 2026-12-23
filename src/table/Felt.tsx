@@ -27,3 +27,15 @@ export const Deck = ({ x, y, w }: { x: number; y: number; w: number }) => (
     {[0, 1, 2, 3].map((i) => <div key={i} style={{ transform: `translateY(${-i * 1.8}px)` }}><CardBack /></div>)}
   </div>
 );
+
+// What a table pays, printed on an arc.
+export const Rules = ({ x, y, w, lines }: { x: number; y: number; w: number; lines: [string, string, string] }) => (
+  <svg className="felt-rules" viewBox="0 0 400 110" style={{ left: x, top: y, width: w }} aria-hidden="true">
+    <defs>
+      <path id="arc-1" d="M10 22Q200 74 390 22" />
+      <path id="arc-2" d="M30 52Q200 98 370 52" />
+      <path id="arc-3" d="M50 76Q200 118 350 76" />
+    </defs>
+    {lines.map((line, i) => <text key={i} className={`line-${i}`}><textPath href={`#arc-${i + 1}`} startOffset="50%">{line}</textPath></text>)}
+  </svg>
+);

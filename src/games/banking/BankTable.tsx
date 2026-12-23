@@ -6,7 +6,7 @@ import type { Session } from "../../session/session";
 import { pace, settings, wallet } from "../../settings";
 import { useRecord } from "../../stats";
 import { useDirector } from "../../table/director";
-import { Deck } from "../../table/Felt";
+import { Deck, Rules } from "../../table/Felt";
 import { GameTable } from "../../table/GameTable";
 import { Peel } from "../../table/Peel";
 import { NextHand } from "../../table/NextHand";
@@ -119,7 +119,13 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
           call: justBid ? (v.bids[s] ? t("bidN", v.bids[s]!) : t("noBank")) : undefined,
         }))}
         flash={paid && r!.deltas[me]! > 0 && { key: `w${v.hand}`, kind: "win", text: signedAmount(r!.deltas[me]!), wait: 450 }}
-        printed={table.deck && <Deck {...table.deck} />}
+        printed={
+          <>
+            {!over && table.slots.map((s, i) => <div key={i} className="slot solid" style={{ left: s.x, top: s.y, width: s.w }} />)}
+            {table.pays && <Rules {...table.pays} lines={look.pays(t)} />}
+            {table.deck && <Deck {...table.deck} />}
+          </>
+        }
         controls={table.controls}
         tips={[["tipBank", bidding], ["tipPeel", over && open === OPEN.none]]}
         status={status}

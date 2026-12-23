@@ -4,7 +4,7 @@ import { useOnline } from "../online/context";
 import { Invite } from "../online/Invite";
 import { settings } from "../settings";
 import { tips } from "./tips";
-import { Choice, Sheet } from "./ui";
+import { Choice, OnOff, Sheet } from "./ui";
 
 export type Level = "easy" | "normal" | "strong";
 
@@ -52,17 +52,5 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
         </>
       )}
     </Sheet>
-  );
-}
-
-export function OnOff({ label, note, value, onChange }: { label: string; note?: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="choice switch">
-      <span className="choice-label">
-        {label}
-        {note && <small>{note}</small>}
-      </span>
-      <input type="checkbox" role="switch" checked={value} onChange={(e) => onChange(e.target.checked)} />
-    </label>
   );
 }

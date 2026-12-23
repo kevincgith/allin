@@ -126,6 +126,13 @@ out which cards leave a row when others are sent to it.
 then the cards come. Bidding for the bank with cards seen (搶莊) is a house rule;
 only there do bot levels differ, since otherwise nobody knows anything.
 
+## Panels and mishaps
+
+The lobby's Settings, record and Home Screen note are in `src/lobby/Panels.tsx`.
+Every screen is inside `Mishap`, so one that fails offers the way back to the
+lobby instead of a blank page. A panel that takes another's place needs a `key`
+of its own, or it inherits how the last one closed.
+
 ## Moments, sounds and scores
 - `table/Moment.tsx` calls out big things: a call, a bomb, a sweep, an all-in, a blackjack, a win. A game passes
   `flash` with a key; each key is shown once, a tap ends it, and losing has none.
@@ -147,7 +154,7 @@ only there do bot levels differ, since otherwise nobody knows anything.
 ## Lobby
 
 `src/games/registry.ts` lists the games: id, names, status and how to load the screen. The lobby draws
-that list; each game's code is downloaded only when opened. Addresses are `#/`, `#/<game id>`, `#/cards`,
+that list; each game's code is downloaded only when opened. Addresses are `#/`, `#/<game id>`,
 so the back button, links and (later) invitations such as `#/bigtwo/ABCD` work.
 
 ## Offline

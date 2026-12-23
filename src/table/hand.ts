@@ -10,7 +10,7 @@ export interface HandLayout {
 // Your hand along the bottom: in two rows on a narrow screen, so each card
 // shows enough to read and tap.
 export function layoutHand(own: readonly Card[], W: number, H: number, picked: readonly Card[], from: Spot | null): HandLayout {
-  const narrow = W < 620;
+  const narrow = W < 620 && H >= 480;
   const size = narrow ? Math.min(W * 0.235, H * 0.145) : Math.min(112, W / 9, H * 0.19);
   const high = size * CARD_RATIO;
   const half = Math.floor(own.length / 2);

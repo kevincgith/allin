@@ -9,9 +9,10 @@ const LOOK = lookOf({
   rules,
   name(cards, t) {
     const { type, points } = read(cards);
-    return type === "threes" ? t("threes") : type === "triple" ? t("threeKind") : type === "faces" ? t("threeFaces") : t("handPoints", points);
+    return type === "threes" ? t("threes") : type === "triple" ? t("threeKind") : type === "faces" ? t("threeFaces") : t(points === 1 ? "onePoint" : "handPoints", points);
   },
   show: (cards) => ({ cards: [...cards], gap: false }),
+  pays: (t) => [t("feltSam"), t("feltSam1"), t("feltSam2")],
   how: (t) => (
     <>
       <p>{t("sam1")}</p>

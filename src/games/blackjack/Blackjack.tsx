@@ -8,7 +8,8 @@ import type { Session } from "../../session/session";
 import { kept, pace, savedGame, settings, wallet } from "../../settings";
 import { useRecord } from "../../stats";
 import { useDirector } from "../../table/director";
-import { Rules, Shoe, Tray } from "./Furniture";
+import { Shoe, Tray } from "./Furniture";
+import { Rules } from "../../table/Felt";
 import { GameTable } from "../../table/GameTable";
 import { sounds } from "../../table/sound";
 import { has, useGame } from "../../table/useGame";
@@ -17,7 +18,8 @@ import { amount, signedAmount } from "../../ui/amount";
 import { Count } from "../../ui/Count";
 import { Bet, Chip, Flights, Stack } from "../../ui/Chips";
 import { Example } from "../../ui/Example";
-import { GameMenu, OnOff } from "../../ui/GameMenu";
+import { GameMenu } from "../../ui/GameMenu";
+import { OnOff } from "../../ui/ui";
 import { ME } from "../../ui/players";
 import { Icon } from "../../ui/ui";
 import { layoutTable } from "./layout";
@@ -174,7 +176,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           <>
             <Shoe {...table.shoe} />
             {!table.low && <Tray x={table.dealer.x} y={table.dealer.y} />}
-            {table.rules && v.phase !== "bet" && <Rules {...table.rules} lines={[t("felt32"), t(v.settings.softHit ? "feltHits" : "feltStands"), t("feltInsure")]} />}
+            {table.rules && (v.phase !== "bet" || table.stake.rules) && <Rules {...table.rules} lines={[t("felt32"), t(v.settings.softHit ? "feltHits" : "feltStands"), t("feltInsure")]} />}
             {table.bank && v.phase !== "bet" && <div className="my-bank" style={{ left: table.bank.x, top: table.bank.y }}><Stack n={chips} w={22} high={8} /></div>}
           </>
         }
@@ -199,7 +201,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         buttonsClass={buttonsClass}
         buttons={buttons}
       >
-        {v.phase === "bet" && <div className="stake" style={{ left: table.mine.x, top: table.mine.y }}><Stack key={bet} n={bet} w={34} high={8} /><Count n={bet} /></div>}
+        {v.phase === "bet" && <div className="stake" style={{ left: table.mine.x, top: table.mine.y, width: table.stake.size, height: table.stake.size }}><Stack key={bet} n={bet} w={34} high={8} /><Count n={bet} /></div>}
         {up.length > 0 && <div key={`d${v.hand}`} className="hand-tag" style={{ left: table.dealer.x, top: table.dealer.foot + 2, animationDelay: `${0.5 * pace()}s`, animationFillMode: "backwards" }}>{r && up.length === all && isBlackjack({ cards: up, split: false }) ? t("blackjack") : points(up)}</div>}
         {v.turn && me.hands.length > 1 && (() => {
           const h = table.hands[v.turn.hand]!;

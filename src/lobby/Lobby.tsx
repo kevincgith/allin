@@ -1,9 +1,9 @@
 import { parseCards } from "@allin/shared/cards/card";
-import { type CSSProperties, useEffect } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { CardFace } from "../cards/PlayingCard";
 import { type GameEntry, GAMES } from "../games/registry";
 import { fetchAhead } from "../games/screens";
-import { useWords } from "../i18n";
+import { type Lang, useWords } from "../i18n";
 import { ONLINE_OPEN } from "../online/server";
 import { visited, wallet } from "../settings";
 import { stats } from "../stats";
@@ -13,20 +13,21 @@ import { Chip } from "../ui/Chips";
 import { CLOTH, useCloth } from "../ui/cloth";
 import { Count } from "../ui/Count";
 import { Icon } from "../ui/ui";
+import { KeepIt, RecordPanel, SettingsPanel } from "./Panels";
 import { Welcome } from "./Welcome";
 
 const isText = (x: unknown): x is string => typeof x === "string";
 
-const Stats = () => {
+const Stats = ({ onOpen }: { onOpen: () => void }) => {
   const t = useWords();
   const s = stats.use();
   if (!s.hands) return null;
   return (
-    <dl className="stats">
+    <button className="stats" onClick={onOpen} aria-label={t("record")}>
       {([["streak", s.streak], ["bestStreak", s.best], ["handsWon", `${Math.round((s.won / s.hands) * 100)}%`], ["hands", s.hands]] as const).map(([word, n]) => (
-        <div key={word}><dd>{n}</dd><dt>{t(word)}</dt></div>
+        <span key={word}><b>{n}</b><small>{t(word)}</small></span>
       ))}
-    </dl>
+    </button>
   );
 };
 
@@ -40,20 +41,24 @@ const Art = ({ cards }: { cards: string }) => (
   </div>
 );
 
-export function Lobby(p: { onSwitchLang: () => void }) {
+interface Props { lang: Lang; onLang: (l: Lang) => void }
+
+export function Lobby(p: Props) {
   // (Anyone who has played before has been here before.)
   const { yes } = visited.use();
   return yes || load("last", isText) ? <Games {...p} /> : <First {...p} />;
 }
 
-function First(p: { onSwitchLang: () => void }) {
+function First({ lang, onLang }: Props) {
   useCloth("bigtwo");
   useEffect(fetchAhead, []);
-  return <Welcome {...p} onDone={() => visited.set({ yes: true })} />;
+  return <Welcome onSwitchLang={() => onLang(lang === "en" ? "zh" : "en")} onDone={() => visited.set({ yes: true })} />;
 }
 
-function Games({ onSwitchLang }: { onSwitchLang: () => void }) {
+function Games({ lang, onLang }: Props) {
   const t = useWords();
+  const [panel, setPanel] = useState<"settings" | "record" | null>(null);
+  const shut = () => setPanel(null);
   const { chips } = wallet.use();
   // The game last played has the top of the page.
   const last = load("last", isText);
@@ -67,7 +72,7 @@ function Games({ onSwitchLang }: { onSwitchLang: () => void }) {
         <div className="bar">
           <h1>All In</h1>
           <span className="purse"><Chip /><Count n={chips} /></span>
-          <button className="language" onClick={onSwitchLang}>{t("switchTo")}</button>
+          <button className="round" onClick={() => setPanel("settings")} aria-label={t("settings")}><Icon name="settings" /></button>
         </div>
         <a className="lead" {...link(first)}>
           <Art cards={first.art} />
@@ -88,7 +93,8 @@ function Games({ onSwitchLang }: { onSwitchLang: () => void }) {
             <Icon name="next" />
           </a>
         )}
-        <Stats />
+        <Stats onOpen={() => setPanel("record")} />
+        <KeepIt />
         <nav className="games">
           {GAMES.filter((g) => g !== first).map((g) => (
             <a key={g.id} className="game" style={{ "--cloth": CLOTH[g.id] } as CSSProperties} {...link(g)}>
@@ -98,8 +104,9 @@ function Games({ onSwitchLang }: { onSwitchLang: () => void }) {
             </a>
           ))}
         </nav>
-        <a className="quiet" href="#/cards">{t("cards")}</a>
       </div>
+      {panel === "settings" && <SettingsPanel lang={lang} onLang={onLang} onClose={shut} />}
+      {panel === "record" && <RecordPanel onClose={shut} />}
     </main>
   );
 }

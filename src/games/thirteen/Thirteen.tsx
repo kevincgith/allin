@@ -120,13 +120,13 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   const picks = picked.length ? (
     <Quick key="send" even={table.quick} all={ROWS.map((r, i) => ({ key: r, text: t(r), off: !canSend(rows, picked, i), pick: () => change(send(rows, picked, i)) }))} />
   ) : (
-    <Quick key="ways" even={table.quick} all={named.map(([key, w]) => ({ key, text: w.text, on: plain(w.rows) === plain(rows), pick: () => lay(w.rows) }))} />
+    <Quick key="ways" even={table.quick} all={named.map(([key, w]) => ({ key, text: named.length > 1 ? w.text : w.text.join(" / "), on: plain(w.rows) === plain(rows), pick: () => lay(w.rows) }))} />
   );
   let status = "";
   if (over) status = v.mine?.special ? t(v.mine.special) : r.homeRun !== null ? t("sweepsAll", name(r.homeRun)) : [0, 1, 2, 3]
-    .map((by) => [by, r.guns.filter((g) => g[0] === by).map((g) => name(g[1]))] as const)
+    .map((by) => [by, r.guns.filter((g) => g[0] === by).map((g) => (g[1] === me ? t("youToo") : name(g[1])))] as const)
     .filter(([, at]) => at.length)
-    .map(([by, at]) => t("sweptBy", name(by), at.join(t("comma")))).join(" · ");
+    .map(([by, at]) => t(by === me ? "youSweep" : "sweptBy", name(by), at.join(t("comma")))).join(" · ");
   else if (r) status = open < 3 ? t(ROWS[Math.max(0, open - 1)]!) : "";
   else if (v.mine) status = t("waitOthers");
   else if (picked.length) status = t("sendTo");
@@ -217,7 +217,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           const n = r && !v.mine?.special && open > i ? r.rows[me]![i]! : null;
           return (
             <div key={i} className={`row-tag${table.side ? " side" : ""}${wrong ? " wrong" : ""}`} style={{ left: at.x, top: at.y }}>
-              {t(ROWS[i]!)} <b>{t(NAMES[pokerKind(values[i]!)])}</b>
+              {(n === null || !table.terse) && t(ROWS[i]!)} <b>{t(NAMES[pokerKind(values[i]!)])}</b>
               {n !== null && <em className={n > 0 ? "up" : ""}>{signed(n)}</em>}
             </div>
           );

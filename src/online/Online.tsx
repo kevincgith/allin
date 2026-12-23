@@ -53,11 +53,17 @@ function Door({ code: invited }: { code: string | null }) {
   const read = readCode(code);
   return (
     <Page title={t("withFriends")} back="#/">
+      {!invited && (
+        <div className="door">
+          <span className="faces" aria-hidden="true">{PLAYERS.map((p) => <Avatar key={p.face} face={p.face} />)}</span>
+          <ol>{(["door1", "door2", "door3"] as const).map((w, i) => <li key={w}><b>{i + 1}</b>{t(w)}</li>)}</ol>
+        </div>
+      )}
       <label className="field">
         {t("yourName")}
         <input value={name} maxLength={NAME_LENGTH * 2} autoComplete="nickname" enterKeyHint="done" onChange={(e) => setName(e.target.value)} />
       </label>
-      <p className="problem" role="alert">{problem}</p>
+      {problem && <p className="problem" role="alert">{problem}</p>}
       {!invited && last && <button disabled={busy} onClick={() => void go(() => findTable(last))}>{t("rejoin", last)}</button>}
       {!invited && <button className="gold" disabled={busy} onClick={() => void go(makeTable)}>{t("openTable")}</button>}
       <form className="join" onSubmit={(e) => { e.preventDefault(); if (read) void go(() => findTable(read)); }}>

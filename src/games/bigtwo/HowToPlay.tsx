@@ -15,7 +15,7 @@ export function HowToPlay() {
             <span key={s}>
               {i > 0 && " > "}
               <svg viewBox="-50 -50 100 100" width="18" height="18">
-                <path d={SUIT_PATHS[s]} fill={s % 2 ? "#fff" : SUIT_COLOURS[s]} />
+                <path d={SUIT_PATHS[s]} fill={s % 2 ? "currentColor" : SUIT_COLOURS[s]} />
               </svg>
             </span>
           ))}
