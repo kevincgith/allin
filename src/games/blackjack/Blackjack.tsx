@@ -175,7 +175,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
             <Shoe {...table.shoe} />
             {!table.low && <Tray x={table.dealer.x} y={table.dealer.y} />}
             {table.rules && v.phase !== "bet" && <Rules {...table.rules} lines={[t("felt32"), t(v.settings.softHit ? "feltHits" : "feltStands"), t("feltInsure")]} />}
-            {table.bank && <div className="my-bank" style={{ left: table.bank.x, top: table.bank.y }}><Stack n={v.phase === "bet" ? chips - bet : chips} w={22} high={8} /></div>}
+            {table.bank && v.phase !== "bet" && <div className="my-bank" style={{ left: table.bank.x, top: table.bank.y }}><Stack n={chips} w={22} high={8} /></div>}
           </>
         }
         controls={table.controls}

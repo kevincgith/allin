@@ -380,7 +380,7 @@ section > h2 { margin-bottom: 12px; }
 .moment.is-sweep span { -webkit-text-stroke-color: #14407e; animation-name: slash; }
 .moment.is-allin span { -webkit-text-stroke-color: #7a1220; animation-name: slam; }
 .moment.is-blackjack span { font-size: clamp(38px, 12vw, 64px); -webkit-text-stroke-color: #15171c; }
-.moment.is-win span { top: 36%; font-size: clamp(44px, 14vw, 64px); color: var(--yellow); -webkit-text-stroke-width: 9px; font-variant-numeric: tabular-nums; }
+.moment.is-win span { top: 41%; font-size: clamp(44px, 14vw, 64px); color: var(--yellow); -webkit-text-stroke-width: 9px; font-variant-numeric: tabular-nums; }
 .moment em { left: 50%; top: calc(28% + 38px); width: 380px; height: 380px; margin: -190px; border-radius: 50%; animation: burst calc(var(--long) * 0.55) ease-out var(--wait) both; }
 .moment.is-bomb em { background: radial-gradient(circle, rgb(255 236 170 / 0.95), rgb(255 150 50 / 0.7) 30%, rgb(220 50 30 / 0.35) 50%, transparent 68%); }
 .moment.is-sweep em { left: 0; right: 0; width: auto; height: 96px; margin: -48px 0; border-radius: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent); animation-name: sweep-by; }
