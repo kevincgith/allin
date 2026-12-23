@@ -7,12 +7,13 @@ import { useWords, type Word } from "../../i18n";
 import type { Session } from "../../session/session";
 import { kept, pace, savedGame, settings, wallet } from "../../settings";
 import { useDirector } from "../../table/director";
+import { Rules, Shoe, Tray } from "./Furniture";
 import { GameTable } from "../../table/GameTable";
 import { sounds } from "../../table/sound";
 import { has, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { amount, signedAmount } from "../../ui/amount";
-import { Chip, Flights } from "../../ui/Chips";
+import { Chip, Flights, Stack } from "../../ui/Chips";
 import { Example } from "../../ui/Example";
 import { GameMenu, OnOff } from "../../ui/GameMenu";
 import { ME } from "../../ui/players";
@@ -156,10 +157,23 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        W={W}
+        H={H}
+        shape={table.shape}
         dealKey={v.hand}
         cards={table.cards}
         size={W && Math.max(table.size, 1)}
         seats={[{ x: table.dealer.x, y: table.dealer.y, face: "lady", name: t("dealer") }]}
+        turn={mine ? ME : null}
+        turnKey={`${v.hand}-${v.turn?.hand}-${me.hands.map((h) => h.cards.length).join()}`}
+        printed={
+          <>
+            <Shoe {...table.shoe} />
+            {!table.low && <Tray x={table.dealer.x} y={table.dealer.y} />}
+            {table.rules && v.phase !== "bet" && <Rules {...table.rules} lines={[t("felt32"), t(v.settings.softHit ? "feltHits" : "feltStands"), t("feltInsure")]} />}
+            {table.bank && <div className="my-bank" style={{ left: table.bank.x, top: table.bank.y }}><Stack n={v.phase === "bet" ? chips - bet : chips} w={22} high={8} /></div>}
+          </>
+        }
         controls={table.controls}
         tips={[
           ["tipSplit", mine && v.can.split && [1, 8].includes(count(me.hands[v.turn!.hand]!.cards[0]!))],
@@ -181,7 +195,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         buttonsClass={buttonsClass}
         buttons={buttons}
       >
-        {v.phase === "bet" && <div className="stake" style={{ left: table.mine.x, top: table.mine.y }}><Chip />{amount(bet)}</div>}
+        {v.phase === "bet" && <div className="stake" style={{ left: table.mine.x, top: table.mine.y }}><Stack n={bet} w={34} high={8} />{amount(bet)}</div>}
         {up.length > 0 && <div key={`d${v.hand}`} className="hand-tag" style={{ left: table.dealer.x, top: table.dealer.foot + 2, animationDelay: "0.4s", animationFillMode: "backwards" }}>{r && up.length === all && isBlackjack({ cards: up, split: false }) ? t("blackjack") : points(up)}</div>}
         {v.turn && me.hands.length > 1 && (() => {
           const h = table.hands[v.turn.hand]!;
@@ -198,7 +212,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
               {o && o.won !== 0 ? (
                 <div className={`score-tag${o.won > 0 ? " up" : ""}`} style={{ left: h.x, top: foot(h) + 2 }}>{signedAmount(o.won)}</div>
               ) : (
-                <div className="bet" style={{ left: h.x, top: foot(h) + 17 }}><Chip />{amount(hand.bet)}</div>
+                <div className="bet" style={{ left: h.x, top: foot(h) + 17 }}><Stack n={hand.bet} />{amount(hand.bet)}</div>
               )}
             </div>
           );

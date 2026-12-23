@@ -1,36 +1,75 @@
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
 import { CardBack, CardFace } from "../cards/PlayingCard";
+import { pace } from "../settings";
 import { CARD_RATIO, type PlacedCard, type Spot } from "./place";
 
 const EASE = "cubic-bezier(.22,.9,.3,1)";
+const SPRING = "cubic-bezier(.3,1.45,.5,1)";
+const LEAVE = 300; // ms for the last hand to be gathered up
+
+// The cards of a hand that's over, gathered off the top of the table while
+// the next is dealt. (A copy: the real ones are already gone.)
+function gather(layer: HTMLElement) {
+  const stage = layer.parentElement;
+  if (!stage?.isConnected || !pace()) return;
+  const copy = layer.cloneNode(true) as HTMLElement;
+  copy.classList.add("leaving");
+  stage.append(copy);
+  const ms = LEAVE * pace();
+  const { width } = stage.getBoundingClientRect();
+  const all = [...copy.children].map((card, i) => {
+    const w = (card as HTMLElement).offsetWidth;
+    return card.animate([{}, { transform: `translate3d(${(width - w) / 2}px,${-w * 2}px,0) rotate(${(i % 7) * 8 - 24}deg) scale(0.5)`, opacity: 0.6 }], { duration: ms, delay: (i % 13) * 7, easing: "cubic-bezier(.5,0,.8,.4)", fill: "forwards" }).finished;
+  });
+  void Promise.allSettled(all).then(() => copy.remove());
+}
 
 // Every card is drawn at the layer's full size and scaled down from it, so
 // growing or shrinking on the way somewhere stays sharp and smooth.
 const transform = (s: Spot, size: number) =>
   `translate3d(${(s.x - size / 2).toFixed(1)}px,${(s.y - (size * CARD_RATIO) / 2).toFixed(1)}px,0) rotate(${s.angle.toFixed(1)}deg) scale(${(s.w / size).toFixed(3)})`;
 
+// A card thrown or carried is nearer you on the way: it swells a little.
+const carry = (el: HTMLElement, ms: number, delay: number) => el.animate([{ scale: 1 }, { scale: 1.13, offset: 0.4 }, { scale: 1 }], { duration: ms, delay, easing: "ease-out" });
+
 const TableCard = memo(function TableCard({ p, size, ms }: { p: PlacedCard; size: number; ms: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  // On its first showing only: arrive from somewhere.
-  const arrival = useRef({ p, size, ms });
+  // On its first showing only: arrive from somewhere, face down if it was
+  // dealt, once the last hand has been gathered up.
+  const [arrival] = useState({ p, size, ms });
+  const flips = arrival.ms > 0 && !!arrival.p.from && !!arrival.p.flips && arrival.p.card !== null;
   useLayoutEffect(() => {
-    const { p, size, ms } = arrival.current;
+    const { p, size, ms } = arrival;
+    const el = ref.current!;
     if (!p.from || ms === 0) return;
-    ref.current!.animate([{ transform: transform(p.from, size) }, { transform: transform(p, size) }], {
-      duration: ms,
-      delay: p.delay ?? 0,
-      easing: EASE,
-      fill: "backwards",
-    });
-  }, []);
+    const lead = el.closest(".stage")?.querySelector(".leaving") ? LEAVE * pace() : 0;
+    const delay = (p.delay ?? 0) + lead;
+    el.style.setProperty("--flip", `${Math.round(delay + ms * 0.62)}ms`);
+    const spin = p.z % 2 ? 28 : -22;
+    el.animate([{ transform: transform({ ...p.from, angle: p.from.angle + spin }, size) }, { transform: transform(p, size) }], { duration: ms, delay, easing: EASE, fill: "backwards" });
+    carry(el, ms, delay);
+  }, [arrival]);
+  // Later on, a long way to go is a throw too.
+  const at = useRef({ x: p.x, y: p.y });
+  useLayoutEffect(() => {
+    const far = Math.hypot(p.x - at.current.x, p.y - at.current.y) > size * 1.2;
+    at.current = { x: p.x, y: p.y };
+    if (far && ms) carry(ref.current!, ms, 0);
+  }, [p.x, p.y, size, ms]);
+  const move = p.tap ? `transform ${Math.min(ms, 200)}ms ${SPRING}` : `transform ${ms}ms ${EASE}`;
   return (
     <div
       ref={ref}
       className={`table-card${p.lifted ? " lifted" : ""}${p.turns ? " turns" : ""}${p.faded ? " faded" : ""}`}
       data-card={p.tap ? p.card : undefined}
-      style={{ width: size, height: size * CARD_RATIO, transform: transform(p, size), zIndex: p.z, opacity: p.opacity ?? 1, visibility: p.hidden ? "hidden" : undefined, transition: `transform ${p.tap ? Math.min(ms, 220) : ms}ms ${EASE}, opacity ${ms}ms` }}
+      style={{ width: size, height: size * CARD_RATIO, transform: transform(p, size), zIndex: p.z, opacity: p.opacity ?? 1, visibility: p.hidden ? "hidden" : undefined, transition: `${move}, opacity ${ms}ms, scale 0.16s, rotate 0.16s, box-shadow 0.16s, filter 0.3s` }}
     >
-      {p.card === null ? <CardBack /> : p.turns ? <div className="turned"><CardFace card={p.card} /></div> : <CardFace card={p.card} />}
+      {flips ? (
+        <div className="flips">
+          <CardFace card={p.card!} />
+          <CardBack />
+        </div>
+      ) : p.card === null ? <CardBack /> : p.turns ? <div className="turned"><CardFace card={p.card} /></div> : <CardFace card={p.card} />}
     </div>
   );
 });
@@ -47,17 +86,26 @@ const cardAt = (x: number, y: number): number | null => {
 // cards swap places instead, a card follows the finger till it's let go.
 export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined; onSwap?: ((card: number, onto: number) => void) | undefined }) {
   const slide = useRef<{ x: number; y: number; on: boolean | null; last: number | null; picked: number } | null>(null);
-  const drag = useRef<{ x: number; y: number; card: number; el: HTMLElement } | null>(null);
+  const drag = useRef<{ x: number; y: number; card: number; el: HTMLElement; last: number; tilt: number; over: Element | null } | null>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = layer.current!;
+    const born = performance.now();
+    return () => {
+      if (performance.now() - born > 600) gather(el);
+    };
+  }, []);
   const drop = (x: number, y: number) => {
     const d = drag.current!;
     drag.current = null;
     const [dx, dy] = [x - d.x, y - d.y];
     const onto = cardAt(x, y);
     d.el.classList.remove("held");
-    d.el.style.translate = "";
+    d.over?.classList.remove("target");
+    d.el.style.translate = d.el.style.rotate = "";
     if (Math.hypot(dx, dy) < 9) return onPick(d.card, !picked.includes(d.card));
     // From the finger to wherever it now belongs.
-    if (ms) d.el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 220, easing: EASE });
+    if (ms) d.el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 260, easing: SPRING });
     if (onto !== null && onto !== d.card) onSwap!(d.card, onto);
   };
   const touch = (x: number, y: number) => {
@@ -75,6 +123,7 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: 
   };
   return (
     <div
+      ref={layer}
       className="card-layer"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -82,7 +131,7 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: 
           const el = (e.target as Element).closest<HTMLElement>("[data-card]");
           if (!el) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { x: e.clientX, y: e.clientY, card: Number(el.dataset.card), el };
+          drag.current = { x: e.clientX, y: e.clientY, card: Number(el.dataset.card), el, last: e.clientX, tilt: 0, over: null };
           el.classList.add("held");
           return;
         }
@@ -91,7 +140,19 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, onSwap }: 
       }}
       onPointerMove={(e) => {
         const d = drag.current;
-        if (d) d.el.style.translate = `${e.clientX - d.x}px ${e.clientY - d.y}px`;
+        if (d) {
+          d.el.style.translate = `${e.clientX - d.x}px ${e.clientY - d.y}px`;
+          // It leans into the way it's going, and shows what it would swap with.
+          d.tilt = d.tilt * 0.8 + Math.max(-14, Math.min(14, (e.clientX - d.last) * 1.6)) * 0.2;
+          d.last = e.clientX;
+          d.el.style.rotate = `${d.tilt.toFixed(1)}deg`;
+          const over = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-card]") ?? null;
+          if (over !== d.over) {
+            d.over?.classList.remove("target");
+            over?.classList.add("target");
+            d.over = over;
+          }
+        }
         const s = slide.current;
         if (!s) return;
         // Every card on the way, however fast the finger went.

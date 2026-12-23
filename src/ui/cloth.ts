@@ -12,11 +12,17 @@ export const CLOTH: Record<string, string> = {
   niuniu: "#875a10",
 };
 
-// Dresses the whole page, up to the phone's status bar, in a game's cloth.
-export function useCloth(game: string): void {
+// The room round a table: its cloth, in the dark.
+const room = (cloth: string) => `#${[1, 3, 5].map((i, k) => Math.round(parseInt(cloth.slice(i, i + 2), 16) * 0.16 + [20, 17, 20][k]! * 0.84).toString(16).padStart(2, "0")).join("")}`;
+
+// Dresses the whole page, up to the phone's status bar, in a game's cloth;
+// or at its table, in the dark of the room.
+export function useCloth(game: string, atTable = false): void {
   useLayoutEffect(() => {
     const cloth = CLOTH[game] ?? CLOTH.bigtwo!;
     document.documentElement.style.setProperty("--cloth", cloth);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", cloth);
-  }, [game]);
+    const bar = atTable ? room(cloth) : cloth;
+    document.documentElement.style.setProperty("--bar", bar);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bar);
+  }, [game, atTable]);
 }

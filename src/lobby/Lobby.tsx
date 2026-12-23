@@ -1,7 +1,8 @@
 import { parseCards } from "@allin/shared/cards/card";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect } from "react";
 import { CardFace } from "../cards/PlayingCard";
 import { type GameEntry, GAMES } from "../games/registry";
+import { fetchAhead } from "../games/screens";
 import { useWords } from "../i18n";
 import { ONLINE_OPEN } from "../online/server";
 import { wallet } from "../settings";
@@ -31,6 +32,7 @@ export function Lobby({ onSwitchLang }: { onSwitchLang: () => void }) {
   const last = load("last", isText);
   const first = GAMES.find((g) => g.id === last) ?? GAMES[0]!;
   useCloth(first.id);
+  useEffect(fetchAhead, []);
   const link = (g: GameEntry) => ({ href: `#/${g.id}`, onClick: () => save("last", g.id) });
   return (
     <main className="lobby">

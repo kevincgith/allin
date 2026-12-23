@@ -15,7 +15,7 @@ import { sounds } from "../../table/sound";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { amount, signedAmount } from "../../ui/amount";
-import { Chip, Flights } from "../../ui/Chips";
+import { Chip, Flights, Stack } from "../../ui/Chips";
 import { Example } from "../../ui/Example";
 import { GameMenu } from "../../ui/GameMenu";
 import { useSeats } from "../../ui/seats";
@@ -155,7 +155,8 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   const calling = owed > 0 ? (owed === v.chips[me] ? t("allIn") : t("callBet", amount(owed))) : t("check");
   const helped = help && t("oddsBest", Math.round(help.win * 100), help.move.t === "fold" ? t("fold") : help.move.t === "call" ? calling : t(facing ? "raise" : "betWord"));
 
-  const chips = (s: number) => amount(v.chips[s]! - (r && !paid ? r.won[s]! : 0));
+  const bank = (s: number) => v.chips[s]! - (r && !paid ? r.won[s]! : 0);
+  const chips = (s: number) => amount(bank(s));
   let status: ReactNode = "";
   if (paid) {
     const d = r.deltas[me]!;
@@ -204,11 +205,14 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
 
   const spot = (s: number) => (s === me ? table.mine : { x: table.seats[s]!.x, y: table.seats[s]!.y });
   const spoke = events.find((e) => e.t === "act");
-  const betAt = (s: number) => (s === me ? table.bet : { x: table.seats[s]!.x, y: table.under + (table.low ? 11 : 17) });
+  const betAt = (s: number) => (s === me ? table.bet : { x: table.seats[s]!.x, y: table.foot[s]! + (table.low ? 11 : 17) });
   return (
     <div className="table">
       <GameTable
         stage={stage}
+        W={W}
+        H={H}
+        shape={table.shape}
         dealKey={v.hand}
         cards={table.cards}
         size={W && Math.max(table.size, 1)}
@@ -218,11 +222,15 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           face: face(s),
           name: name(s),
           points: chips(s),
+          stack: bank(s),
           acting: v.turn === s,
           dim: v.folded[s]!,
           tag: v.button === s ? "D" : undefined,
           call: spoke?.t === "act" && spoke.seat === s && !v.result?.shown[s] ? t(ACTS[spoke.act]) : undefined,
         }))}
+        turn={live && !r ? v.turn : null}
+        turnKey={`${v.hand}-${v.street}-${v.bets.join()}-${v.turn}`}
+        printed={<><div className="print" style={table.print} />{table.bank && <div className="my-bank" style={{ left: table.bank.x, top: table.bank.y }}><Stack n={bank(me)} w={22} high={8} /></div>}</>}
         controls={table.controls}
         tips={[["tipEarly", ahead && !meant], ["tipOdds", mine && !help && !sizing], ["tipFold", mine && !help && !sizing && v.street === 0 && owed > 0]]}
         status={status}
@@ -257,11 +265,11 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         buttons={buttons}
       >
         {table.slots.map((x) => <div key={x.left} className="slot faint" style={x} />)}
-        {!paid && pot > 0 && <div className="pot" style={{ left: table.pot.x, top: table.pot.y }}><Chip />{t("pot", amount(pot))}</div>}
-        {[0, 1, 2, 3].map((s) => v.bets[s]! > 0 && <div key={`b${s}`} className="bet" style={{ left: betAt(s).x, top: betAt(s).y }}><Chip />{amount(v.bets[s]!)}</div>)}
+        {!paid && pot > 0 && <div className="pot" style={{ left: table.pot.x, top: table.pot.y }}><Stack n={pot} w={20} high={6} />{t("pot", amount(pot))}</div>}
+        {[0, 1, 2, 3].map((s) => v.bets[s]! > 0 && <div key={`b${s}`} className="bet" style={{ left: betAt(s).x, top: betAt(s).y }}><Stack n={v.bets[s]!} />{amount(v.bets[s]!)}</div>)}
         {board.length > 0 && !v.folded[me] && (!r || showdown) && <div key={`m${handName(me)}`} className={`hand-tag big${paid && winners.includes(me) ? " good" : ""}`} style={{ left: table.tag.x, top: table.tag.y }}>{handName(me)}</div>}
-        {showdown && up === 5 && others.filter((s) => r.shown[s]).map((s) => <div key={`n${s}`} className={`hand-tag${paid && winners.includes(s) ? " good" : ""}`} style={{ left: table.seats[s]!.x, top: table.under + 1 }}>{handName(s)}</div>)}
-        {paid && others.filter((s) => r.deltas[s]! > 0).map((s) => <div key={`w${s}`} className="score-tag up" style={{ left: table.seats[s]!.x, top: table.under + 13 }}>{signedAmount(r.deltas[s]!)}</div>)}
+        {showdown && up === 5 && others.filter((s) => r.shown[s]).map((s) => <div key={`n${s}`} className={`hand-tag${paid && winners.includes(s) ? " good" : ""}`} style={{ left: table.seats[s]!.x, top: table.foot[s]! + 1 }}>{handName(s)}</div>)}
+        {paid && others.filter((s) => r.deltas[s]! > 0).map((s) => <div key={`w${s}`} className="score-tag up" style={{ left: table.seats[s]!.x, top: table.foot[s]! + 13 }}>{signedAmount(r.deltas[s]!)}</div>)}
         {pace() > 0 && swept.key !== "" && !paid && <Flights key={`s${swept.key}`} all={swept.seats.map((s) => ({ from: betAt(s), to: table.pot }))} />}
         {pace() > 0 && paid && live && <Flights key={`w${v.hand}`} all={winners.map((s) => ({ from: table.pot, to: spot(s) }))} />}
       </GameTable>

@@ -4,10 +4,15 @@ import { OnlineBar, Said, SayButton, TurnClock } from "../online/OnTable";
 import { useOnline } from "../online/context";
 import { pace } from "../settings";
 import { Avatar, type Face } from "../ui/Avatar";
+import { Stack } from "../ui/Chips";
 import { useSeats } from "../ui/seats";
 import { TipLine } from "../ui/TipLine";
 import { type Tip, useTip } from "../ui/tips";
 import { Icon } from "../ui/ui";
+import { type TurnTime, useTurnTime } from "./clock";
+import { Compass, type CompassSpot, TurnRing } from "./Compass";
+import { Felt } from "./Felt";
+import { seatSize, type TableShape } from "./shape";
 import { CardLayer } from "./CardLayer";
 import type { PlacedCard } from "./place";
 
@@ -23,12 +28,15 @@ export interface SeatInfo {
   tag?: ReactNode; // a role: 地主, the dealer
   call?: ReactNode; // what they just said
   dim?: boolean; // out of this hand
+  stack?: number; // what they have, in chips beside them
 }
 
 // The frame every game's table shares: felt, way out, menu, players, cards
 // and, by your thumb, what to do next.
 export function GameTable(p: {
   stage: RefObject<HTMLDivElement | null>;
+  W: number;
+  H: number;
   dealKey: string | number; // a new one for each deal: cards arrive afresh
   cards: PlacedCard[];
   size: number;
@@ -39,6 +47,11 @@ export function GameTable(p: {
   flash?: { key: string; text: string; big: boolean } | null; // a play worth a cheer
   seats: SeatInfo[];
   controls: number;
+  shape: TableShape;
+  printed?: ReactNode; // on the cloth, under the cards
+  turn?: number | null; // the one seat to act
+  turnKey?: string; // a new one for each turn
+  compass?: (CompassSpot & { sides: readonly number[]; idle: ReactNode }) | null;
   status?: ReactNode;
   tone?: "mine" | "warn";
   tips?: readonly Tip[]; // the first that fits and hasn't been seen shows as the status
@@ -50,12 +63,16 @@ export function GameTable(p: {
   children?: ReactNode; // anything of the game's own on the felt
 }) {
   const t = useWords();
+  const { W, H } = p;
   const online = useOnline();
   const said = online?.said;
   const tip = useTip(p.tips);
-  const { others } = useSeats(p.seats.length + 1);
+  const { me, others, face } = useSeats(p.seats.length + 1);
+  const turn = p.turn ?? null;
+  const time = useTurnTime(turn, me, p.turnKey ?? "");
+  const ring = (s: number, time: TurnTime | null) => time?.seats.includes(s) && <TurnRing key={time.key} time={time} />;
   return (
-    <div className="stage" ref={p.stage} style={{ "--pace": pace() } as CSSProperties}>
+    <div className="stage" ref={p.stage} style={{ "--pace": pace(), "--seat": `${H >= 1 ? seatSize(H) : 54}px` } as CSSProperties}>
       <a className="round corner-left" href={online ? "#/online" : "#/"} aria-label={t("lobby")}>
         <Icon name="back" />
       </a>
@@ -66,6 +83,9 @@ export function GameTable(p: {
       {online && <OnlineBar />}
       {p.size > 0 && (
         <>
+          <Felt shape={p.shape} />
+          {p.printed}
+          {p.compass && <Compass {...p.compass} turn={turn} time={time}>{p.compass.idle}</Compass>}
           <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} onSwap={p.onSwap} />
           {p.children}
           {p.flash && (
@@ -75,7 +95,9 @@ export function GameTable(p: {
           )}
           {p.seats.map((s, i) => (
             <div key={i} className={`seat${s.acting ? " acting" : ""}${s.dim ? " dim" : ""}`} style={{ left: s.x, top: s.y }}>
+              {s.stack !== undefined && s.stack > 0 && <span className={`bankroll${s.x > W * 0.6 ? " left" : ""}`}><Stack n={s.stack} w={W < 360 ? 14 : 18} most={W < 360 ? 1 : 2} /></span>}
               <Avatar face={s.face} />
+              {ring(others[i]!, time)}
               {s.count !== undefined && <b className={`count${s.few ? " few" : ""}`}>{s.count}</b>}
               {s.tag && <span className="tag">{s.tag}</span>}
               <span className="plate">
@@ -89,6 +111,7 @@ export function GameTable(p: {
             {p.above}
             {online && <TurnClock />}
             <div className={`status ${p.tone ?? ""}`}>
+              <span className={`mine-face${turn === me ? " acting" : ""}`}><Avatar face={face(me)} />{ring(me, time)}</span>
               {p.you}
               {tip ? <TipLine key={tip} word={tip} /> : <span>{p.status}</span>}
             </div>

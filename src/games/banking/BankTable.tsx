@@ -5,6 +5,7 @@ import { useWords } from "../../i18n";
 import type { Session } from "../../session/session";
 import { pace, settings, wallet } from "../../settings";
 import { useDirector } from "../../table/director";
+import { Deck } from "../../table/Felt";
 import { GameTable } from "../../table/GameTable";
 import { Peel } from "../../table/Peel";
 import { NextHand } from "../../table/NextHand";
@@ -12,7 +13,7 @@ import { sounds } from "../../table/sound";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
 import { amount, signedAmount } from "../../ui/amount";
-import { Chip, Flights } from "../../ui/Chips";
+import { Chip, Flights, Stack } from "../../ui/Chips";
 import { GameMenu } from "../../ui/GameMenu";
 import { useSeats } from "../../ui/seats";
 import { BankRules } from "../rules";
@@ -65,7 +66,8 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
 
   const table = layoutTable(v, look.kind.size, W, H, open, look.show);
   const unit = v.settings.base * v.times;
-  const chips = (s: number) => amount(v.chips[s]! - (r && !paid ? r.deltas[s]! : 0));
+  const bank = (s: number) => v.chips[s]! - (r && !paid ? r.deltas[s]! : 0);
+  const chips = (s: number) => amount(bank(s));
   const seen = (s: number) => over && open >= (s === me ? OPEN.mine : s === v.banker ? OPEN.banker : OPEN.players);
   const handTag = (s: number, at: { x: number; y: number }) => {
     const cards = v.hands![s]!;
@@ -92,11 +94,14 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
   else if (v.phase === "stake" && v.banker === me) status = t("youBank");
   else status = t("waitOthers");
 
-  const betY = table.low ? table.under + 14 : table.under + 28;
+  const betY = (s: number) => table.foot[s]! + (table.low ? 14 : 28);
   return (
     <div className="table">
       <GameTable
         stage={stage}
+        W={W}
+        H={H}
+        shape={table.shape}
         dealKey={v.hand}
         cards={lifted && open === OPEN.none ? table.cards.map((c) => (c.id === `m${look.kind.size - 1}` ? { ...c, hidden: true } : c)) : table.cards}
         size={W && Math.max(table.size, 1)}
@@ -105,10 +110,12 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
           face: face(s),
           name: name(s),
           points: chips(s),
+          stack: bank(s),
           acting: !over && !v.ready[s] && s !== v.banker,
           tag: v.banker === s ? `${t("banker")}${v.times > 1 ? ` \u00d7${v.times}` : ""}` : undefined,
           call: justBid ? (v.bids[s] ? t("bidN", v.bids[s]!) : t("noBank")) : undefined,
         }))}
+        printed={table.deck && <Deck {...table.deck} />}
         controls={table.controls}
         tips={[["tipBank", bidding], ["tipPeel", over && open === OPEN.none]]}
         status={status}
@@ -150,15 +157,15 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
         {[0, 1, 2, 3].map((s) => {
           const n = v.stakes[s];
           if (n == null || paid) return null;
-          const at = s === me ? table.tag : { x: table.seats[s]!.x, y: betY };
+          const at = s === me ? table.tag : { x: table.seats[s]!.x, y: betY(s) };
           return !seen(s) || s !== me ? (
-            <div key={`s${s}`} className="bet" style={{ left: at.x, top: at.y + (seen(s) ? 14 : 0) }}><Chip />{amount(n * unit)}</div>
+            <div key={`s${s}`} className="bet" style={{ left: at.x, top: at.y + (seen(s) ? 14 : 0) }}><Stack n={n * unit} />{amount(n * unit)}</div>
           ) : null;
         })}
-        {over && others.filter(seen).map((s) => handTag(s, { x: table.seats[s]!.x, y: table.under + 1 }))}
+        {over && others.filter(seen).map((s) => handTag(s, { x: table.seats[s]!.x, y: table.foot[s]! + 1 }))}
         {seen(me) && handTag(me, table.tag)}
         {paid && others.map((s) => (
-          <div key={`d${s}`} className={`score-tag${r!.deltas[s]! > 0 ? " up" : ""}`} style={{ left: table.seats[s]!.x, top: table.under + 14 }}>
+          <div key={`d${s}`} className={`score-tag${r!.deltas[s]! > 0 ? " up" : ""}`} style={{ left: table.seats[s]!.x, top: table.foot[s]! + 14 }}>
             {signedAmount(r!.deltas[s]!)}
           </div>
         ))}

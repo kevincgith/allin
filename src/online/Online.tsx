@@ -77,7 +77,7 @@ function AtTable({ code, name }: { code: string; name: string }) {
   const line = useSyncExternalStore(link.subscribe, link.get);
   useEffect(() => link.open(), [link]);
   const { table, session, lost, said, trouble } = line;
-  useCloth(table?.game ?? "");
+  useCloth(table?.game ?? "", !!session);
   const online = useMemo(() => (table && session ? { table, link, session, lost, said } : null), [table, link, session, lost, said]);
   if (trouble)
     return (

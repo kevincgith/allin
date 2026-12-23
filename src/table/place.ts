@@ -14,6 +14,7 @@ export interface PlacedCard extends Spot {
   z: number;
   from?: Spot; // where it first appears from
   delay?: number; // ms, for cards that arrive one after another
+  flips?: boolean; // dealt face down, and turned up as it lands
   opacity?: number;
   hidden?: boolean; // shown some other way for now
   tap?: boolean; // can be picked

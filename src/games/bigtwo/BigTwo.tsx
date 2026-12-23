@@ -9,6 +9,7 @@ import { kept, savedGame, settings } from "../../settings";
 import { useDirector } from "../../table/director";
 import { Counter } from "../../table/Counter";
 import { roomAbove } from "../../table/room";
+import { Mark } from "../../table/Felt";
 import { GameTable } from "../../table/GameTable";
 import { sounds } from "../../table/sound";
 import { tidy } from "../../table/tidy";
@@ -19,6 +20,7 @@ import { GameMenu, OnOff } from "../../ui/GameMenu";
 import { signed } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
 import { Result } from "../../ui/Result";
+import { Suit } from "../../ui/Suit";
 import { Icon } from "../../ui/ui";
 import { HowToPlay } from "./HowToPlay";
 import { BigTwoRules } from "../rules";
@@ -111,6 +113,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        W={W}
+        H={H}
+        shape={table.shape}
         dealKey={v.hand}
         cards={table.cards}
         size={W && table.size}
@@ -121,6 +126,10 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         }}
         onSwept={() => mine && setPicked((was) => tidy(was, (c) => legalHands(v, c), v.top?.cards.length ?? 0))}
         flash={flash}
+        turn={live && !v.result ? v.turn : null}
+        turnKey={`${v.hand}-${v.turns.length}`}
+        printed={<Mark {...table.mark} />}
+        compass={table.compass && { ...table.compass, sides: [0, 1, 2, 3].map((s) => (s - me + 4) % 4), idle: <Suit suit="S" /> }}
         tips={[["tipSlide", mine && !stuck], ["tipKinds", mine && kinds.length > 0], ["tipTwos", mine && !stuck && !v.top]]}
         above={(
           <>

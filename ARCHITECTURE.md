@@ -102,6 +102,16 @@ Try it: `npm run server` beside `npm run dev`. Deploy: `npm run deploy --workspa
 - Hidden cards have place ids, not card numbers: a screen is never given a card you may not see.
 - Speed is one setting (slow, normal, fast, off); it starts off when the phone asks for reduced motion.
 
+## The table
+- Every game is played on one table (`table/Felt.tsx`): a wooden rail round the felt, players sitting on the
+  rail, your status line on its near side. `table/shape.ts` works out its size and curve, and each game's
+  `layoutTable` returns it as `shape` along with where its own furniture goes.
+- On it: printed marks, the pack or a shoe, chips as real stacks (`Stack` in `ui/Chips.tsx`), and in Big Two and
+  鬥地主 a compass (`table/Compass.tsx`) with a light toward whoever's turn it is.
+- The clock (`table/clock.ts`) shows the real time left online. Against the bots it is only a 30-second
+  reminder: nothing is ever played for you.
+- Sizes of text, corners and times come from the short list of variables at the top of `app.css`.
+
 ## Look and help at the table
 
 - Each game has its own cloth colour, in `src/ui/cloth.ts`: its lobby tile, its table and its buttons all use it. Yellow marks the main button. Pages and panels follow the phone's light or dark setting; tables don't.

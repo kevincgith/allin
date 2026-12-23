@@ -5,6 +5,10 @@ import { preloadCourts } from "./cards/courts";
 import "./app.css";
 
 preloadCourts();
+// iPhones show a button as pressed only on pages that listen for touches, and
+// zoom a page on a pinch whatever it says.
+document.addEventListener("touchstart", () => {}, { passive: true });
+document.addEventListener("gesturestart", (e) => e.preventDefault());
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

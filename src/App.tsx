@@ -11,7 +11,7 @@ const Online = lazy(() => import("./online/Online"));
 
 // (The lobby, and an online table, choose their own.)
 function Dressed({ game }: { game: string }) {
-  useCloth(game);
+  useCloth(game, SCREENS.has(game));
   return null;
 }
 
@@ -44,7 +44,7 @@ export function App() {
     <LangContext value={lang}>
       {!home && <Dressed game={place} />}
       {game ? (
-        <Suspense fallback={null}>{game}</Suspense>
+        <Suspense fallback={<div className="table" />}>{game}</Suspense>
       ) : ONLINE_OPEN && (place === "online" || place === "t") ? (
         <Suspense fallback={null}><Online code={place === "t" ? which : undefined} /></Suspense>
       ) : place === "cards" ? (

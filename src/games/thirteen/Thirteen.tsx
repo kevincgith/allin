@@ -123,6 +123,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        W={W}
+        H={H}
+        shape={table.shape}
         dealKey={v.hand}
         cards={table.cards}
         size={W && Math.max(table.size, 1)}
@@ -197,7 +200,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           );
         })}
         {over && others.map((s) => (
-          <div key={s} className={`score-tag${r.deltas[s]! > 0 ? " up" : ""}`} style={{ left: table.seats[s]!.x, top: table.under }}>
+          <div key={s} className={`score-tag${r.deltas[s]! > 0 ? " up" : ""}`} style={{ left: table.seats[s]!.x, top: table.foot[s] }}>
             {signed(r.deltas[s]!)}
             {v.laid![s]!.special && <small>{t(v.laid![s]!.special!)}</small>}
           </div>

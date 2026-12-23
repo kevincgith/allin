@@ -1,4 +1,5 @@
 import type { View } from "@allin/shared/games/blackjack/game";
+import { seatSize, tableShape } from "../../table/shape";
 import { CARD_RATIO, type PlacedCard, row, type Spot } from "../../table/place";
 
 // The dealer above, your hands below, side by side once you split; on a phone
@@ -9,18 +10,18 @@ export function layoutTable(v: View, seat: number, W: number, H: number, shown: 
   const controls = H - 8;
   const floor = controls - 106;
   const dealerAt = { x: low ? W * 0.27 : W / 2, y: low ? 40 : H < 720 ? 52 : 60 };
-  const top = dealerAt.y + 60 + (low ? 0 : 20); // the top of their cards
+  const top = dealerAt.y + 33 + seatSize(H) / 2 + (low ? 0 : 20); // the top of their cards
   const across = low ? W * 0.46 : W - 12;
   const mid = low ? W * 0.72 : W / 2;
   const space = low ? floor - top : (floor - top - 86) / 2;
   const w = Math.min(104, low ? W * 0.12 : W * 0.27, space / CARD_RATIO - (low ? 22 : 8));
   const high = w * CARD_RATIO;
-  const shoe: Spot = { x: W - 30, y: -40, w: w * 0.6, angle: 40 };
+  const shoe: Spot = low ? { x: W * 0.5, y: 46, w: w * 0.6, angle: 0 } : { x: W / 2 + Math.min(W / 2 - 58, 190), y: dealerAt.y + 82, w: 38, angle: 0 };
 
   const cards: PlacedCard[] = [];
   const place = (id: string, faces: (number | null)[], x: number, y: number, room: number, w: number, z: number, wait: (i: number) => number, from: (i: number) => Spot) => {
     const step = faces.length < 2 ? 0 : Math.min(w * 0.52, (room - w) / (faces.length - 1));
-    row(faces.length, x, step).forEach((cx, i) => cards.push({ id: `${id}-${i}`, card: faces[i]!, x: cx, y, w, angle: 0, z: z + i, turns: true, from: from(i), delay: wait(i) }));
+    row(faces.length, x, step).forEach((cx, i) => cards.push({ id: `${id}-${i}`, card: faces[i]!, x: cx, y, w, angle: 0, z: z + i, turns: true, flips: true, from: from(i), delay: wait(i) }));
     return step * (faces.length - 1) + w;
   };
 
@@ -38,5 +39,9 @@ export function layoutTable(v: View, seat: number, W: number, H: number, shown: 
     const wide = place(`h${k}`, h.cards, x, y, each - 12, small, 100 + k * 20, (i) => (h.split ? 0 : i < 2 ? i * 260 : 0), (i) => (h.split && i === 0 ? { x: mid, y, w: small, angle: 0 } : shoe));
     return { x, y, wide, high: small * CARD_RATIO };
   });
-  return { size: w, cards, dealer: { ...dealerAt, cardsY: dealerY, foot: dealerY + high / 2 }, hands, controls, mine: { x: mid, y: low ? top + high / 2 : (dealerY + high / 2 + floor - 40) / 2 }, low };
+  // The rules, printed on an arc between the dealer and you.
+  const gap = y - high / 2 - 34 - (dealerY + high / 2 + 22);
+  const rules = low || gap < 76 ? null : { x: W / 2, y: dealerY + high / 2 + 22 + gap / 2, w: Math.min(W - 40, 460) };
+  const bank = low || mine.length > 1 || H < 720 ? null : { x: W / 2 - Math.min(w * 1.24, W / 2 - 52), y: floor - 6 };
+  return { shoe, rules, bank, shape: tableShape(W, controls, dealerAt.y - (low ? 0 : 14)), size: w, cards, dealer: { ...dealerAt, cardsY: dealerY, foot: dealerY + high / 2 }, hands, controls, mine: { x: mid, y: low ? top + high / 2 : (dealerY + high / 2 + floor - 40) / 2 }, low };
 }

@@ -22,7 +22,7 @@ export function layoutHand(own: readonly Card[], W: number, H: number, picked: r
     return row(line.length, W / 2, step).map((x, i): PlacedCard => {
       const c = line[i]!;
       const lifted = picked.includes(c);
-      return { id: `c${c}`, card: c, x, y: y - (lifted ? high * 0.16 : 0), w: size, angle: 0, z: 300 + r * 20 + i, tap: true, lifted, ...(from ? { from, delay: (r * rows[0]!.length + i) * 45 } : {}) };
+      return { id: `c${c}`, card: c, x, y: y - (lifted ? high * 0.16 : 0), w: size, angle: 0, z: 300 + r * 20 + i, tap: true, lifted, ...(from ? { from, flips: true, delay: (r * rows[0]!.length + i) * 45 } : {}) };
     });
   });
   // (Room for two rows is kept as the hand shrinks: the buttons stay put.)

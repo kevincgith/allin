@@ -9,6 +9,7 @@ import { kept, savedGame, settings } from "../../settings";
 import { useDirector } from "../../table/director";
 import { Counter } from "../../table/Counter";
 import { roomAbove } from "../../table/room";
+import { Mark } from "../../table/Felt";
 import { GameTable } from "../../table/GameTable";
 import { sounds } from "../../table/sound";
 import { tidy } from "../../table/tidy";
@@ -20,6 +21,7 @@ import { GameMenu, OnOff } from "../../ui/GameMenu";
 import { signed } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
 import { Result } from "../../ui/Result";
+import { Suit } from "../../ui/Suit";
 import { Crown, Icon } from "../../ui/ui";
 import { DouDizhuRules } from "../rules";
 import { layoutTable } from "./layout";
@@ -119,6 +121,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        W={W}
+        H={H}
+        shape={table.shape}
         dealKey={v.deal}
         cards={table.cards}
         size={W && table.size}
@@ -129,6 +134,10 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         }}
         onSwept={() => mine && !bidding && setPicked((was) => tidy(was, (c) => legalHands(v.top, c).filter((h) => !h.kind.startsWith("four")), v.top?.cards.length ?? 0))}
         flash={flash}
+        turn={live && !v.result ? v.turn : null}
+        turnKey={`${v.deal}-${v.turns.length}-${v.bids.join()}`}
+        printed={<Mark {...table.mark} />}
+        compass={table.compass && { ...table.compass, sides: [0, 1, 2].map((s) => [0, 1, 3][(s - me + 3) % 3]!), idle: <Suit suit="S" /> }}
         tips={[
           ["tipBid", mine && bidding],
           ["tipSlide", mine && !bidding && !stuck],

@@ -5,6 +5,7 @@ import type { View } from "@allin/shared/games/bigtwo/game";
 import { byValue, power } from "@allin/shared/games/bigtwo/hands";
 import { layoutHand } from "../../table/hand";
 import { layoutPile } from "../../table/pile";
+import { seatSize, tableShape } from "../../table/shape";
 import { fan, type PlacedCard, type Spot } from "../../table/place";
 
 export const sortCards = (cards: readonly Card[], by: "rank" | "suit"): Card[] =>
@@ -27,10 +28,15 @@ export function layoutTable(v: View, W: number, H: number, picked: readonly Card
 
   const backs: PlacedCard[] = v.result ? [] : [1, 2, 3].flatMap((i) => {
     const s = (me + i) % 4;
-    return fan(v.counts[s]!, at(s), narrow ? 42 : 52, narrow ? 30 : 38, [0, 270, 180, 90][i]!).map((spot, k) => ({
+    return fan(v.counts[s]!, at(s), (narrow ? 42 : 52) + (seatSize(H) - 54) / 2, narrow ? 30 : 38, [0, 270, 180, 90][i]!).map((spot, k) => ({
       ...spot, id: `b${s}-${k}`, card: null, z: 10 + k, ...(dealing ? { from: middle, delay: k * 45 + s * 12 } : {}),
     }));
   });
   const pile = layoutPile(v.turns, v.round, middle, w, W - (narrow ? 100 : 300), at, v.turn);
-  return { ...hand, cards: [...hand.cards, ...backs, ...pile], seats: [0, 1, 2, 3].map(at) };
+  const shape = tableShape(W, hand.controls, low ? 36 : 44);
+  // The compass, between whoever is across and the cards in the middle.
+  const foot = 44 + seatSize(H) / 2 + 26;
+  const space = middle.y - w * 1.12 - foot;
+  const compass = low || space < 62 ? null : { x: W / 2, y: foot + space / 2 + 4, size: Math.min(78, space - 12) };
+  return { ...hand, shape, compass, mark: { ...middle, r: Math.min(w * 1.45, W * 0.3) }, cards: [...hand.cards, ...backs, ...pile], seats: [0, 1, 2, 3].map(at) };
 }
