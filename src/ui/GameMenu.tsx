@@ -22,15 +22,16 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
   const t = useWords();
   const s = settings.use();
   const online = useOnline();
+  const showTips = tips.use().on;
   const [reading, setReading] = useState(false);
   if (reading)
     return (
-      <Sheet title={t("howToPlay")} onClose={() => setReading(false)}>
+      <Sheet key="how" title={t("howToPlay")} onClose={() => setReading(false)}>
         <div className="how">{how}</div>
       </Sheet>
     );
   return (
-    <Sheet title={t("menu")} onClose={onClose}>
+    <Sheet key="menu" title={t("menu")} onClose={onClose}>
       <div className="menu-buttons">
         <button onClick={() => setReading(true)}>{t("howToPlay")}</button>
         {online ? <button disabled={online.lost} onClick={() => { online.link.leave(); location.hash = "#/online"; }}>{t("leaveTable")}</button> : <button className="gold" onClick={onNewGame}>{t("newGame")}</button>}
@@ -40,7 +41,7 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
       {!online && level && onLevel && <Choice label={t("level")} value={level} options={(["easy", "normal", "strong"] as const).map((l) => [l, t(l)] as const)} onChange={onLevel} />}
       <Choice label={t("speed")} value={s.speed} options={(["slow", "medium", "fast", "still"] as const).map((v) => [v, t(v)] as const)} onChange={(speed) => settings.set({ speed })} />
       <OnOff label={t("sound")} value={s.sound} onChange={(sound) => settings.set({ sound })} />
-      <OnOff label={t("tips")} note={t("tipsNote")} value={tips.use().on} onChange={(on) => tips.set({ on, seen: "" })} />
+      <OnOff label={t("tips")} note={t("tipsNote")} value={showTips} onChange={(on) => tips.set({ on, seen: "" })} />
       {extra}
       {!online && rules && (
         <>

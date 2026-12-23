@@ -6,6 +6,7 @@ import { Lobby } from "./lobby/Lobby";
 import { ONLINE_OPEN } from "./online/server";
 import { useRoute } from "./route";
 import { useCloth } from "./ui/cloth";
+import { Mishap } from "./ui/Mishap";
 
 const Online = lazy(() => import("./online/Online"));
 
@@ -43,6 +44,7 @@ export function App() {
   return (
     <LangContext value={lang}>
       {!home && <Dressed game={place} />}
+      <Mishap key={place} place={place}>
       {game ? (
         <Suspense fallback={<div className="table" />}>{game}</Suspense>
       ) : ONLINE_OPEN && (place === "online" || place === "t") ? (
@@ -52,6 +54,7 @@ export function App() {
       ) : (
         <Lobby onSwitchLang={() => setLang(lang === "en" ? "zh" : "en")} />
       )}
+      </Mishap>
     </LangContext>
   );
 }

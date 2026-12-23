@@ -547,3 +547,8 @@ section > h2 { margin-bottom: 12px; }
 .presets { display: flex; gap: 8px; padding: 10px 0 4px; }
 .presets button { flex: 1; min-height: 44px; padding: 0 6px; font-size: var(--text-s); line-height: 1.15; }
 .presets .on { background: var(--primary); color: var(--on-primary); }
+
+/* ---- When a screen has failed */
+.mishap { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; background: var(--cloth); color: #fff; }
+.mishap p { font-size: var(--text-m); opacity: 0.8; }
+.mishap button { min-height: 52px; margin-top: 14px; padding: 0 28px; }
