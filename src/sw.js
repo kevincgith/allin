@@ -27,5 +27,7 @@ self.addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
   const wanted = request.mode === "navigate" ? "./" : request;
-  e.respondWith(caches.open(CACHE).then((c) => c.match(wanted, { ignoreSearch: true })).then((hit) => hit ?? fetch(request)));
+  // (ignoreVary: script tags ask with other headers than the ones a file was
+  // stored with, and would otherwise find nothing.)
+  e.respondWith(caches.open(CACHE).then((c) => c.match(wanted, { ignoreSearch: true, ignoreVary: true })).then((hit) => hit ?? fetch(request)));
 });
