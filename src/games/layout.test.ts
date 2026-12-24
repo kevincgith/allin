@@ -134,3 +134,37 @@ it("keeps the cards to beat clear of the counter and the picks over the buttons"
     }
   }
 });
+
+it("lays every play in front of whoever made it, the one to beat largest and named", () => {
+  const two = bigTwo.viewFor(bigTwo.start(DEFAULT_SETTINGS, seededRandom(1)).state, 0);
+  const play = (seat: number, n: number, first: number) => ({ seat, cards: Array.from({ length: n }, (_, i) => first + i) });
+  for (const [name, [W, H]] of Object.entries({ ...SCREENS, "first iPhone SE": [320, 568] as const, "its side": [568, 320] as const }))
+    for (const n of [1, 2, 5]) for (const last of [0, 1, 2, 3]) {
+      const turns = [1, 2, 3, 4].map((i) => play((last + i) % 4, n, i * 5));
+      const t = layoutTable({ ...two, cards: [], turns, round: 0 }, W, H, [], "rank", false);
+      const at = (s: number) => t.cards.filter((c) => turns.find((x) => x.seat === s)!.cards.includes(c.card ?? -1));
+      const middle = (s: number) => at(s).reduce((a, c) => a + c.x, 0) / n;
+      expect(t.top?.seat, name).toBe(last);
+      expect(middle(3), name).toBeLessThan(middle(0)); // left, you, right
+      expect(middle(0), name).toBeLessThan(middle(1));
+      for (const s of [0, 1, 2, 3]) for (const c of at(s)) {
+        expect(c.x - c.w / 2 >= 0 && c.x + c.w / 2 <= W && c.y - c.w * 0.7 >= 0, `${name} ${n}`).toBe(true);
+        expect([!!c.best, !!c.past], name).toEqual([s === last, s !== last]);
+        if (s === last) expect(c.w, name).toBeGreaterThan(44);
+      }
+      // Whoever has passed since shows no cards; a round won shows none.
+      const after = layoutTable({ ...two, cards: [], turns: [...turns, { seat: (last + 1) % 4, cards: null }], round: 0 }, W, H, [], "rank", false);
+      expect(after.cards.filter((c) => c.past && c.opacity)).toHaveLength(2 * n);
+      expect(layoutTable({ ...two, cards: [], turns, round: 4 }, W, H, [], "rank", false).top).toBeNull();
+    }
+});
+
+it("keeps \u9b25\u5730\u4e3b's longest plays on the table", () => {
+  for (const [name, [W, H]] of Object.entries({ ...SCREENS, "first iPhone SE": [320, 568] as const }))
+    for (const seat of [0, 1, 2]) {
+      const t = layoutDouDizhu({ ...landlord(), cards: [], turns: [{ seat, cards: Array.from({ length: 20 }, (_, i) => i) }], round: 0 }, W, H, []);
+      const pile = t.cards.filter((c) => c.best);
+      expect(pile).toHaveLength(20);
+      for (const c of pile) expect(c.x - c.w / 2 >= 0 && c.x + c.w / 2 <= W, name).toBe(true);
+    }
+});

@@ -58,7 +58,9 @@ export function GameTable(p: {
   tips?: readonly Tip[]; // the first that fits and hasn't been seen shows as the status
   above?: ReactNode; // over the status line
   you?: ReactNode; // your own name plate
-  buttons?: ReactNode;
+  buttons?: ReactNode; // what you can decide now, nothing else
+  away?: boolean; // nothing to decide: the buttons are put away
+  tool?: ReactNode; // a small help, apart from the decisions
   buttonsClass?: string;
   onMenu: () => void;
   children?: ReactNode; // anything of the game's own on the felt
@@ -115,9 +117,10 @@ export function GameTable(p: {
             <div className={`status ${p.tone ?? ""}`}>
               <span className={`mine-face${turn === me ? " acting" : ""}`}><Avatar face={face(me)} />{ring(me, time)}</span>
               {p.you}
-              {tip ? <TipLine key={tip} word={tip} /> : <span>{p.status}</span>}
+              {tip ? <TipLine key={tip} word={tip} /> : <span className="says">{p.status}</span>}
+              {p.tool}
             </div>
-            <div className={`buttons ${p.buttonsClass ?? ""}`} inert={online?.lost}>{p.buttons}</div>
+            <div className={`buttons ${p.buttonsClass ?? ""}${p.away ? " away-now" : ""}`} inert={p.away || online?.lost}>{p.buttons}</div>
           </div>
         </>
       )}

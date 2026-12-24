@@ -10,6 +10,8 @@ interface Options<Settings, State, Move, Event, View> {
   pause: (events: Event[]) => number; // ms before a bot moves, after these
   random: Random;
   onChange: (state: State) => void;
+  // Asked before each new hand: null to wait, as when you're out of chips.
+  ready?: (state: State) => State | null;
 }
 
 // A game against bots, played out in the page.
@@ -53,8 +55,10 @@ export class LocalSession<Settings, State, Move, Event, View> implements Session
 
   nextHand(): void {
     if (this.o.rules.toAct(this.state) !== null) return;
+    const from = this.o.ready ? this.o.ready(this.state) : this.state;
+    if (!from) return;
     this.rushed = false;
-    const { state, events } = this.o.rules.next(this.state, this.o.random);
+    const { state, events } = this.o.rules.next(from, this.o.random);
     this.changed(state, events);
   }
 

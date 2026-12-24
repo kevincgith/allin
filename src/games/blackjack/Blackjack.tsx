@@ -142,16 +142,15 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     );
   else {
     buttonsClass = "play";
-    const button = (choice: Choice, on: boolean) => (
-      <button className={`${choice === "hit" ? "gold" : ""}${best === choice ? " best" : ""}`} disabled={!mine || !on} onClick={() => act({ t: choice })}>{t(choice)}</button>
+    const button = (choice: Choice, look = "", icon?: "stay" | "add") => (
+      <button className={`${look}${best === choice ? " best" : ""}`} disabled={!mine} onClick={() => act({ t: choice })}>{icon && <Icon name={icon} />}{t(choice)}</button>
     );
     buttons = (
       <>
-        <button className="tool" disabled={!mine} onClick={() => setHinted(v)}><Icon name="hint" />{t("hint")}</button>
-        {v.can.split && button("split", true)}
-        {v.can.double && button("double", true)}
-        {button("stand", true)}
-        {button("hit", true)}
+        {button("stand", "no", "stay")}
+        {v.can.split && button("split")}
+        {v.can.double && button("double")}
+        {button("hit", "yes", "add")}
       </>
     );
   }
@@ -198,6 +197,8 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         }
         you={<span className="plate"><Chip /> <em><Count n={v.phase === "bet" ? chips - bet : chips} /></em></span>}
         onMenu={() => setMenu(true)}
+        tool={mine && <button className="round" onClick={() => setHinted(v)} aria-label={t("hint")}><Icon name="hint" /></button>}
+        away={buttonsClass === "play" && !mine}
         buttonsClass={buttonsClass}
         buttons={buttons}
       >

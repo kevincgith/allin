@@ -199,10 +199,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   } else
     buttons = (
       <>
-        <button className="tool" disabled={!mine} onClick={() => setHinted({ on: v, ...advise(v, Math.random) })}><Icon name="hint" />{t("hint")}</button>
-        <button className={help?.move.t === "fold" ? "best" : ""} disabled={!mine || owed === 0} onClick={() => act({ t: "fold" })}>{t("fold")}</button>
-        <button className={help?.move.t === "call" ? "best" : ""} disabled={!mine || !!meant} onClick={() => act({ t: "call" })}>{calling}</button>
-        <button className={`gold${help?.move.t === "raise" ? " best" : ""}`} disabled={!mine || !v.can.raise || !!meant} onClick={() => { sounds.pick(); setSize(v.street === 0 ? Math.max(least, Math.min(most, Math.max(top * 3, v.settings.blind * 2.5))) : part(0.5)); }}>{t(facing ? "raise" : "betWord")}</button>
+        <button className={`no${help?.move.t === "fold" ? " best" : ""}`} disabled={!mine || owed === 0} onClick={() => act({ t: "fold" })}><Icon name="close" />{t("fold")}</button>
+        <button className={`yes${help?.move.t === "call" ? " best" : ""}`} disabled={!mine || !!meant} onClick={() => act({ t: "call" })}>{calling}</button>
+        <button className={`gold${help?.move.t === "raise" ? " best" : ""}`} disabled={!mine || !v.can.raise || !!meant} onClick={() => { sounds.pick(); setSize(v.street === 0 ? Math.max(least, Math.min(most, Math.max(top * 3, v.settings.blind * 2.5))) : part(0.5)); }}><Icon name="up" />{t(facing ? "raise" : "betWord")}</button>
       </>
     );
 
@@ -265,6 +264,8 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           </>
         }
         onMenu={() => setMenu(true)}
+        tool={mine && !sizing && <button className="round" disabled={!!meant} onClick={() => setHinted({ on: v, ...advise(v, Math.random) })} aria-label={t("hint")}><Icon name="hint" /></button>}
+        away={buttonsClass === "bets" && !mine}
         buttonsClass={buttonsClass}
         buttons={buttons}
       >

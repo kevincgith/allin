@@ -6,6 +6,7 @@ import { ONLINE_OPEN } from "./online/server";
 import { useRoute } from "./route";
 import { useCloth } from "./ui/cloth";
 import { Mishap } from "./ui/Mishap";
+import { OutOfChips } from "./ui/TopUp";
 
 const Online = lazy(() => import("./online/Online"));
 
@@ -45,7 +46,7 @@ export function App() {
       {!home && <Dressed game={place} />}
       <Mishap key={place} place={place}>
       {game ? (
-        <Suspense fallback={<div className="table" />}>{game}</Suspense>
+        <><Suspense fallback={<div className="table" />}>{game}</Suspense><OutOfChips /></>
       ) : ONLINE_OPEN && (place === "online" || place === "t") ? (
         <Suspense fallback={null}><Online code={place === "t" ? which : undefined} /></Suspense>
       ) : (

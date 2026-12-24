@@ -12,6 +12,8 @@ import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chips";
 import { CLOTH, useCloth } from "../ui/cloth";
 import { Count } from "../ui/Count";
+import { TopUp } from "../ui/TopUp";
+import { amount } from "../ui/amount";
 import { Icon } from "../ui/ui";
 import { KeepIt, RecordPanel, SettingsPanel } from "./Panels";
 import { Welcome } from "./Welcome";
@@ -57,7 +59,7 @@ function First({ lang, onLang }: Props) {
 
 function Games({ lang, onLang }: Props) {
   const t = useWords();
-  const [panel, setPanel] = useState<"settings" | "record" | null>(null);
+  const [panel, setPanel] = useState<"settings" | "record" | "chips" | null>(null);
   const shut = () => setPanel(null);
   const { chips } = wallet.use();
   // The game last played has the top of the page.
@@ -71,7 +73,7 @@ function Games({ lang, onLang }: Props) {
       <header className="hero">
         <div className="bar">
           <h1>All In</h1>
-          <span className="purse"><Chip /><Count n={chips} /></span>
+          <button className="purse" onClick={() => setPanel("chips")} aria-label={`${t("yourChips")}: ${amount(chips)}`}><Chip /><Count n={chips} /><Icon name="add" /></button>
           <button className="round" onClick={() => setPanel("settings")} aria-label={t("settings")}><Icon name="settings" /></button>
         </div>
         <a className="lead" {...link(first)}>
@@ -106,6 +108,7 @@ function Games({ lang, onLang }: Props) {
         </nav>
       </div>
       {panel === "settings" && <SettingsPanel lang={lang} onLang={onLang} onClose={shut} />}
+      {panel === "chips" && <TopUp onClose={shut} />}
       {panel === "record" && <RecordPanel onClose={shut} />}
     </main>
   );

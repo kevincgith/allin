@@ -1,4 +1,6 @@
-// Play chips: never money. Anyone out of them is given more.
+// Play chips: never money. Bots, and anyone at an online table, are given more
+// when they run out. Against bots you top up your own, when you choose to
+// (src/table/purse.ts).
 export const START_CHIPS = 10_000;
 
 // Before a hand: whoever can't cover the least bet starts again.

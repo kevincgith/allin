@@ -96,6 +96,7 @@ export function banking(kind: Kind): Rules<Settings, State, Move, Event, View> {
   return {
     id: kind.id,
     seats: SEATS,
+    least: (settings) => settings.base,
     start: (settings, random) => {
       const usual = topUp(Array(SEATS).fill(0), 1).chips;
       return cut(dealt(settings, random, usual.with(0, settings.chips), 1, Math.floor(random() * SEATS)));

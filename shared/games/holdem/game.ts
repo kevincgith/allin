@@ -155,6 +155,7 @@ function raising(s: State, seat: number): View["can"] {
 export const holdem: Rules<Settings, State, Move, Event, View> = {
   id: "holdem",
   seats: SEATS,
+  least: (settings) => settings.blind,
   start: (settings, random) => start(settings, random, topUp(Array(SEATS).fill(0), 1).chips.with(0, settings.chips), 1, Math.floor(random() * SEATS)),
   next: (s, random) => start(s.settings, random, s.chips, s.hand + 1, (s.button + 1) % SEATS),
   toAct: (s) => s.turn,

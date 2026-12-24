@@ -61,7 +61,7 @@ const TableCard = memo(function TableCard({ p, size, ms }: { p: PlacedCard; size
   return (
     <div
       ref={ref}
-      className={`table-card${p.lifted ? " lifted" : ""}${p.turns ? " turns" : ""}${p.faded ? " faded" : ""}`}
+      className={`table-card${p.lifted ? " lifted" : ""}${p.turns ? " turns" : ""}${p.faded ? " faded" : ""}${p.best ? " best" : ""}${p.past ? " past" : ""}`}
       data-card={p.tap ? p.card : undefined}
       style={{ width: size, height: size * CARD_RATIO, transform: transform(p, size), zIndex: p.z, opacity: p.opacity ?? 1, visibility: p.hidden ? "hidden" : undefined, transition: `${move}, opacity ${ms}ms, scale 0.16s, rotate 0.16s, box-shadow 0.16s, filter 0.3s` }}
     >

@@ -182,29 +182,28 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           </span>
         }
         onMenu={() => setMenu(true)}
-        buttonsClass={r ? "one" : gift ? "" : "three"}
+        tool={!r && (
+          <button
+            className="round"
+            aria-label={t("sort")}
+            disabled={!!v.mine}
+            onClick={() => {
+              const by = now.by === "rank" ? "suit" : "rank";
+              setPicked([]);
+              setMine({ hand: v.hand, rows: sorted(v.cards, by), by });
+            }}
+          >
+            <Icon name="sort" />
+          </button>
+        )}
+        away={!r && !!v.mine}
         buttons={
           r ? (
             <NextHand session={session} wait={!over} />
           ) : (
             <>
-              <button
-                className="tool"
-                disabled={!!v.mine}
-                onClick={() => {
-                  const by = now.by === "rank" ? "suit" : "rank";
-                  setPicked([]);
-                  setMine({ hand: v.hand, rows: sorted(v.cards, by), by });
-                }}
-              >
-                <Icon name="sort" />
-                {t("sort")}
-              </button>
-              <button className="tool" disabled={!!v.mine} onClick={auto}>
-                <Icon name="hint" />
-                {t("auto")}
-              </button>
-              {gift && <button onClick={() => session.play({ t: "special" })}>{t("declare")}</button>}
+              <button disabled={!!v.mine} onClick={auto}><Icon name="hint" />{t("auto")}</button>
+              {gift && <button className="yes" onClick={() => session.play({ t: "special" })}>{t("declare")}</button>}
               <button className="gold" disabled={!!v.mine || !good} onClick={() => session.play({ t: "set", rows: rows.map(show) as Rows })}>
                 {t("done")}
               </button>

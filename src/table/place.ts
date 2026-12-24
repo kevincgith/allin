@@ -21,6 +21,8 @@ export interface PlacedCard extends Spot {
   tap?: boolean; // can be picked
   lifted?: boolean;
   faded?: boolean; // no part of what won
+  best?: boolean; // the hand to beat
+  past?: boolean; // beaten since
   turns?: boolean; // turned over where it lies, when its face is shown
 }
 

@@ -127,6 +127,7 @@ export function blackjack(size: number): Rules<Settings, State, Move, Event, Vie
   return {
     id: "blackjack",
     seats: size,
+    least: () => LEAST,
     start: (settings, random) => start(settings, random, topUp(Array(size).fill(0), 1).chips.with(0, settings.chips), 1),
     next: (s, random) => start(s.settings, random, s.chips, s.hand + 1),
 

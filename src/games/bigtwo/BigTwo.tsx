@@ -1,7 +1,7 @@
 import { type Card, rankOf } from "@allin/shared/cards/card";
 import { ideas, type Level } from "@allin/shared/games/bigtwo/bots";
 import { bigTwo, DEFAULT_SETTINGS, type Event, fallsShort, legalHands, type Move, type Settings, type State, type View, whyNot } from "@allin/shared/games/bigtwo/game";
-import { byValue, classify, type Kind } from "@allin/shared/games/bigtwo/hands";
+import { byValue, classify, type Kind, KINDS } from "@allin/shared/games/bigtwo/hands";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWords } from "../../i18n";
 import type { Session } from "../../session/session";
@@ -16,7 +16,7 @@ import { sounds } from "../../table/sound";
 import { tidy } from "../../table/tidy";
 import { has, hold, useGame } from "../../table/useGame";
 import { useSize } from "../../table/useSize";
-import { Quick } from "../../ui/Quick";
+import { Kinds } from "../../ui/Kinds";
 import { GameMenu } from "../../ui/GameMenu";
 import { signed } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
@@ -55,7 +55,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   // ---- Your move
   const mine = live && !v.result && v.turn === me;
   const chosen = useMemo(() => picked.filter((c) => v.cards.includes(c)), [picked, v.cards]);
-  const legal = useMemo(() => (mine ? legalHands(v, v.cards) : []), [mine, v]);
+  const legal = useMemo(() => (v.result ? [] : legalHands(v, v.cards)), [v]);
   const hand = classify(chosen, v.settings);
   const wrong = chosen.length === 0 ? null : hand ? whyNot(v, hand) : "notAHand";
   const ready = mine && hand !== null && wrong === null;
@@ -71,9 +71,10 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     setPicked(good[hinted.current]!);
   };
   // Or a kind of hand by name: the best of them, then the next.
-  const kinds = [...new Set(legal.map((h) => h.kind))].filter((k) => k !== "single");
+  // (While others think, what would beat the table as it is.)
+  const kinds = new Set(legal.map((h) => h.kind));
   const pick = (kind: Kind) => {
-    const all = [...ideas(v).flatMap((i) => (i.move.t === "play" ? [i.move.cards] : [])), ...legal.map((h) => h.cards)].filter((c) => classify(c, v.settings)?.kind === kind);
+    const all = [...(mine ? ideas(v) : []).flatMap((i) => (i.move.t === "play" ? [i.move.cards] : [])), ...legal.map((h) => h.cards)].filter((c) => classify(c, v.settings)?.kind === kind);
     const same = (c: readonly Card[]) => c.length === chosen.length && c.every((x) => chosen.includes(x));
     sounds.pick();
     setPicked(all[(all.findLastIndex(same) + 1) % all.length]!);
@@ -95,12 +96,12 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else if (ready && fallsShort(v, me, v.cards, chosen)) [status, warn] = [t("owesPlay"), true];
   else if (!chosen.length && fallsShort(v, me, v.cards, null)) [status, warn] = [t("owesPass"), true];
   else if (ready) status = t(hand.kind);
-  else status = t(v.mustPlay !== null ? "leadThree" : !v.top ? "yourLead" : stuck ? "nothingBeats" : "beatThis");
+  else status = t(v.mustPlay !== null ? "leadThree" : !v.top ? "yourLead" : stuck ? "nothingBeats" : "beatThis", v.top ? name(v.top.seat) : "");
 
-  const room = roomAbove(H, p.counter);
-  const picks = kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(k), on: hand?.kind === k, pick: () => pick(k) }))} />;
-  // (On a small phone, in place of the words, unless those say more.)
-  const instead = mine && !warn && !room.quick && (!chosen.length || (hand && hand.kind !== "single")) && picks;
+  const room = roomAbove(H, p.counter, 540);
+  const picks = <Kinds all={KINDS.map((k) => [k, t(k === "fourOfAKind" ? "fourShort" : k)] as const)} on={hand?.kind} can={kinds} onPick={pick} />;
+  // (Where there's no room above, in place of the words, unless those warn.)
+  const instead = !v.result && !warn && !room.quick && picks;
   const table = layoutTable(v, W, H, chosen, p.sort, v.turns.length === 0, room.lift);
   const last = v.turns.findLastIndex((x) => x.cards);
   const big = last < v.round ? null : classify(v.turns[last]!.cards!, v.settings);
@@ -133,11 +134,11 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         turnKey={`${v.hand}-${v.turns.length}`}
         printed={<Mark {...table.mark} />}
         compass={table.compass && { ...table.compass, sides: [0, 1, 2, 3].map((s) => (s - me + 4) % 4), idle: <Suit suit="S" /> }}
-        tips={[["tipSlide", mine && !stuck], ["tipKinds", mine && kinds.length > 0], ["tipTwos", mine && !stuck && !v.top]]}
+        tips={[["tipSlide", mine && !stuck], ["tipKinds", mine && !stuck], ["tipTwos", mine && !stuck && !v.top]]}
         above={(
           <>
             {room.counter && <Counter left={left} />}
-            {room.quick && picks}
+            {room.quick && !v.result && picks}
           </>
         )}
         seats={others.map((s) => ({
@@ -159,25 +160,20 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           </span>
         }
         onMenu={() => setMenu(true)}
+        tool={<button className="round" onClick={() => prefs.set({ sort: p.sort === "rank" ? "suit" : "rank" })} aria-label={t("sort")}><Icon name="sort" /></button>}
+        away={!mine}
         buttons={
           <>
-            <button className="tool" onClick={() => prefs.set({ sort: p.sort === "rank" ? "suit" : "rank" })}>
-              <Icon name="sort" />
-              {t("sort")}
-            </button>
-            <button className="tool" disabled={!mine || legal.length === 0} onClick={hint}>
-              <Icon name="hint" />
-              {t("hint")}
-            </button>
-            <button className={stuck ? "urge" : ""} disabled={!mine || !v.top} onClick={() => act({ t: "pass" })}>
-              {t("pass")}
-            </button>
-            <button className="gold" disabled={!ready} onClick={() => act({ t: "play", cards: chosen })}>
-              {t("playCards")}
-            </button>
+            {(v.top || !mine) && <button className={`no${stuck ? " urge" : ""}`} disabled={!mine || !v.top} onClick={() => act({ t: "pass" })}><Icon name="close" />{t("pass")}</button>}
+            {!stuck && <button disabled={!mine || legal.length === 0} onClick={hint}><Icon name="hint" />{t("hint")}</button>}
+            {!stuck && <button className="gold" disabled={!ready} onClick={() => act({ t: "play", cards: chosen })}><Icon name="up" />{t("playCards")}</button>}
           </>
         }
-      />
+      >
+        {table.top && (
+          <div key={`own${v.hand}-${table.top.turn}`} className="hand-tag owner" style={{ left: table.top.x, top: table.top.foot }}>{name(table.top.seat)}</div>
+        )}
+      </GameTable>
       {r && live && (
         <Result
           title={r.winner === me ? t("youWin") : t("wins", name(r.winner))}

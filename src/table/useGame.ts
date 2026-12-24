@@ -8,6 +8,7 @@ import { think } from "../session/thinker";
 import { pace, type savedGame, wallet } from "../settings";
 import type { Session } from "../session/session";
 import { ME } from "../ui/players";
+import { enough } from "./purse";
 
 interface HasType { t: string }
 export { has };
@@ -35,15 +36,28 @@ export function useGame<Settings, State extends object, Move, Event extends HasT
     };
     const old = fresh ? null : saved.load();
     // (Another table may have changed the wallet since.)
-    const state = old ? (hasChips(old) ? { ...old, chips: old.chips.with(ME, wallet.get().chips) } : old) : rules.start(chosen(), secureRandom).state;
-    return { keep: () => onChange(state), session: new LocalSession({ rules, state, seat: ME, think: (view) => think(rules.id, level(), view), pause, random: secureRandom, onChange }) };
+    const filled = (s: State): State => (hasChips(s) ? { ...s, chips: s.chips.with(ME, wallet.get().chips) } : s);
+    const state = filled(old ?? rules.start(chosen(), secureRandom).state);
+    // Out of chips, with no hand here that they're already in: it waits.
+    const least = rules.least?.(old ? (old as State & { settings: Settings }).settings : chosen()) ?? 0;
+    const short = wallet.get().chips < least && (!old || (rules.toAct(old) !== null && hasChips(old) && old.chips[ME] !== wallet.get().chips));
+    const session: LocalSession<Settings, State, Move, Event, View> = new LocalSession({
+      rules, state, seat: ME, think: (view) => think(rules.id, level(), view), pause, random: secureRandom, onChange,
+      ready: (s) => (!hasChips(s) || enough(least, () => session.nextHand()) ? filled(s) : null),
+    });
+    return { short: short ? least : null, keep: () => onChange(state), session };
   };
   const [game, setGame] = useState(() => (online ? null : { ...make(false), id: 0 }));
   // (Kept once it's on the table: the lobby may still be showing the wallet.)
   useEffect(() => {
-    game?.keep();
-    return game?.session.run();
-  }, [game]);
+    if (!game) return;
+    if (game.short !== null) return void enough(game.short, () => setGame({ ...make(false), id: game.id + 1 }), true);
+    game.keep();
+    return game.session.run();
+  }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
   if (online) return { session: online.session as Session<View, Move, Event>, id: online.table.round, startNew: () => {} };
-  return { session: game!.session, id: game!.id, startNew: () => setGame({ ...make(true), id: game!.id + 1 }) };
+  const startNew = () => {
+    if (enough(rules.least?.(chosen()) ?? 0, startNew)) setGame({ ...make(true), id: game!.id + 1 });
+  };
+  return { session: game!.session, id: game!.id, startNew };
 }

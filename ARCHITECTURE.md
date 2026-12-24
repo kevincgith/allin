@@ -61,6 +61,10 @@ Chip games keep `state.chips`: what each seat has that isn't on the table. Again
 wallet in `src/settings.ts`, the same at every chip game. Online, everyone starts with 10,000 at the table
 and the wallet isn't touched. Chips are never money.
 
+Yours are never refilled for you against bots. A game's `least` is the fewest a hand needs; with less,
+`table/purse.ts` asks and `ui/TopUp.tsx` offers more. The lobby's purse opens the same panel at any time.
+Bots, and players at an online table, still start again with 10,000.
+
 ## Online
 
 | Part | Where |
@@ -112,6 +116,11 @@ Try it: `npm run server` beside `npm run dev`. Deploy: `npm run deploy --workspa
   reminder: nothing is ever played for you.
 - Sizes of text, corners and times come from the short list of variables at the top of `app.css`.
 
+## Who played what
+
+In Big Two and 鬥地主 every play lies in front of whoever made it (`table/pile.ts`): the one to beat is large,
+ringed in gold and named; beaten ones are small and in shade; a player who has passed shows "Pass" instead.
+
 ## Arranging by hand
 
 `CardLayer` takes `arrange` where cards are moved about (十三張): a card follows
@@ -145,9 +154,10 @@ of its own, or it inherits how the last one closed.
 ## Look and help at the table
 
 - Each game has its own cloth colour, in `src/ui/cloth.ts`: its lobby tile, its table and its buttons all use it. Yellow marks the main button. Pages and panels follow the phone's light or dark setting; tables don't.
-- The main button sits at the bottom right, under the right thumb; small tools (sort, hint) at the left.
+- The button row holds decisions only, and is put away (`away`) when there are none to make. The way out (pass, fold, stand) is red on the left, going along (call, hit) green, the big move gold on the right under the thumb. A tool (sort, clear, a hint where it isn't a decision) is one round button at the end of the status line (`tool`).
 - Tips (`src/ui/tips.ts`) show in the status line at a moment they help, each once. A game passes a list of `[word, now]`; the player can turn them off.
 - Quick picks (`src/ui/Quick.tsx`) sit over the status line: kinds of hand, or ready-made layouts. `src/table/room.ts` says what fits there and how far the pile moves up for it; on a small phone they take the place of the status words.
+- Big Two's kinds of hand (`src/ui/Kinds.tsx`) are always shown, in the same places, grey when they can't be played.
 - Hold'em's hint is in `shared/games/holdem/advice.ts`. Like the bots, it sees only what the player sees.
 - Ready-made house rules are in `src/games/rules.tsx`, for games with several rules.
 

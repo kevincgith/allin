@@ -8,6 +8,8 @@ export interface Rules<Settings, State, Move, Event, View> {
   id: string;
   seats: number;
   start(settings: Settings, random: Random): { state: State; events: Event[] };
+  // At games played for chips, the fewest a hand can be played with.
+  least?(settings: Settings): number;
   // The next hand, once one is over: scores carried on.
   next(state: State, random: Random): { state: State; events: Event[] };
   // The seat to act; null when the hand is over.

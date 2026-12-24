@@ -2,6 +2,7 @@
 import { rankOf, suitOf, type Card } from "../../cards/card";
 
 export type Kind = "single" | "pair" | "triple" | "straight" | "flush" | "fullHouse" | "fourOfAKind" | "straightFlush";
+export const KINDS: readonly Kind[] = ["single", "pair", "triple", "straight", "flush", "fullHouse", "fourOfAKind", "straightFlush"];
 const FIVES: readonly Kind[] = ["straight", "flush", "fullHouse", "fourOfAKind", "straightFlush"];
 
 export interface HandRules {

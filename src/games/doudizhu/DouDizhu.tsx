@@ -99,7 +99,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   else if (bidding) status = v.bid ? t("bidMore", v.bid) : t("bidPrompt");
   else if (chosen.length) status = hand ? t(NAMES[hand.kind]) : t(readings(chosen).length ? "noBeat" : "notAHand");
   else if (v.turns.length === 0) status = t("yourLead");
-  else status = !v.top ? t("yourLead") : t(stuck ? "nothingBeats" : "beatThis");
+  else status = !v.top ? t("yourLead") : t(stuck ? "nothingBeats" : "beatThis", name(v.top.seat));
 
   const room = roomAbove(H, p.counter);
   const picks = kinds.length > 0 && <Quick all={kinds.map((k) => ({ key: k, text: t(NAMES[k]), on: hand?.kind === k, pick: () => pick(k) }))} />;
@@ -172,11 +172,13 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           </span>
         }
         onMenu={() => setMenu(true)}
+        tool={chosen.length > 0 && <button className="round" onClick={() => setPicked([])} aria-label={t("clear")}><Icon name="close" /></button>}
+        away={!mine}
         buttonsClass={bidding ? "bids" : ""}
         buttons={
           bidding ? (
             <>
-              <button disabled={!mine} onClick={() => act({ t: "bid", n: 0 })}>{t("noBid")}</button>
+              <button className="no" disabled={!mine} onClick={() => act({ t: "bid", n: 0 })}>{t("noBid")}</button>
               {([1, 2, 3] as const).map((n) => (
                 <button key={n} className="gold" disabled={!mine || n <= v.bid} onClick={() => act({ t: "bid", n })}>
                   {t("points", n)}
@@ -185,16 +187,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
             </>
           ) : (
             <>
-              <button className="tool" disabled={!chosen.length} onClick={() => setPicked([])}>
-                <Icon name="close" />
-                {t("clear")}
-              </button>
-              <button className="tool" disabled={!mine || legal.length === 0} onClick={hint}>
-                <Icon name="hint" />
-                {t("hint")}
-              </button>
-              <button className={stuck ? "urge" : ""} disabled={!mine || !v.top} onClick={() => act({ t: "pass" })}>{t("pass")}</button>
-              <button className="gold" disabled={!ready} onClick={() => act({ t: "play", cards: chosen })}>{t("playCards")}</button>
+              {(v.top || !mine) && <button className={`no${stuck ? " urge" : ""}`} disabled={!mine || !v.top} onClick={() => act({ t: "pass" })}><Icon name="close" />{t("pass")}</button>}
+              {!stuck && <button disabled={!mine || legal.length === 0} onClick={hint}><Icon name="hint" />{t("hint")}</button>}
+              {!stuck && <button className="gold" disabled={!ready} onClick={() => act({ t: "play", cards: chosen })}><Icon name="up" />{t("playCards")}</button>}
             </>
           )
         }
@@ -203,6 +198,9 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           <div className="felt-note" style={{ left: table.note.x, top: table.note.y }}>
             {t("stake")} <b>{stake(v)}</b>
           </div>
+        )}
+        {table.top && (
+          <div key={`own${v.deal}-${table.top.turn}`} className="hand-tag owner" style={{ left: table.top.x, top: table.top.foot }}>{name(table.top.seat)}</div>
         )}
       </GameTable>
       {r && live && (
