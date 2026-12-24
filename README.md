@@ -2,7 +2,7 @@
 
 Play: <https://app.kevinlhc.com/allin/>
 
-A collection of card games for the browser. Big Two (鋤大弟), Dou Dizhu (鬥地主), Thirteen (十三張), Sam Gong (三公), Blackjack, Texas Hold'em and Niu Niu (牛牛), against bots at three levels. Installs to a phone and plays offline. Play chips only.
+A collection of card games for the browser. Big Two (鋤大弟), Dou Dizhu (鬥地主), Thirteen (十三張), Sam Gong (三公), Blackjack, Texas Hold'em, Niu Niu (牛牛) and the tile game Pai Gow (牌九, with a short interactive lesson), against bots at three levels. Installs to a phone and plays offline. Play chips only.
 
 ```
 npm install

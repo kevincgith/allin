@@ -5,6 +5,9 @@ export const SERVER: string = (import.meta.env.VITE_SERVER as string | undefined
 const LIVE = true;
 export const ONLINE_OPEN = LIVE || import.meta.env.DEV;
 
+// Games the server hasn't been updated with yet: a room doesn't offer them.
+export const NOT_YET: readonly string[] = import.meta.env.DEV ? [] : ["paigow"];
+
 export type Asked = { code: string } | { error: "tooFast" | "gone" | "offline" };
 
 async function ask(path: string, method: string): Promise<Asked> {

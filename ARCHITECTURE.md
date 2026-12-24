@@ -135,6 +135,16 @@ out which cards leave a row when others are sent to it.
 then the cards come. Bidding for the bank with cards seen (搶莊) is a house rule;
 only there do bot levels differ, since otherwise nobody knows anything.
 
+## 牌九
+
+- `shared/games/paigow`: `tiles.ts` is the set of 32, `hands.ts` what two tiles are worth, `bots.ts` the exact
+  chances of each of the three ways to split. It's staked first, and the bank passes round; equal hands go to it.
+- 二四 as a single tile ranks between 雜七 and 雜五, as in Hong Kong. Some casinos put it last.
+- `CardLayer` moves any kind of piece: `src/cards/sets.ts` says how one looks (`PLAYING` cards or `TILE_SET`).
+- `src/games/paigow/Lesson.tsx` is the lesson: shown before the first game, and again from the menu. Its
+  odds are worked out by the bots' own code, and a test checks its puzzle still has the answer it teaches.
+- Online, `NOT_YET` in `src/online/server.ts` holds back games the running server doesn't know.
+
 ## Panels and mishaps
 
 The lobby's Settings, record and Home Screen note are in `src/lobby/Panels.tsx`.

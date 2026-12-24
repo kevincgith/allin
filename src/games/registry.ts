@@ -9,6 +9,7 @@ export interface GameEntry {
   name: Word;
   about: Word;
   art: string; // the cards on its tile in the lobby
+  tiles?: boolean; // or 牌九's, by name
   load?: () => Promise<{ default: ComponentType }>;
 }
 
@@ -20,4 +21,5 @@ export const GAMES: readonly GameEntry[] = [
   { id: "blackjack", name: "blackjack", about: "blackjackAbout", art: "AS JH", load: () => import("./blackjack/Blackjack") },
   { id: "holdem", name: "holdem", about: "holdemAbout", art: "AH AS", load: () => import("./holdem/Holdem") },
   { id: "niuniu", name: "niuniu", about: "niuniuAbout", art: "TS QD KC 4H 6S", load: () => import("./niuniu/NiuNiu") },
+  { id: "paigow", name: "paigow", about: "paigowAbout", art: "heaven nine six three", tiles: true, load: () => import("./paigow/PaiGow") },
 ];

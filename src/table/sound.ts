@@ -102,6 +102,7 @@ const chip = (at: number, k = 0) => {
   tone(at, 3720 + (k % 2) * 330, 0.03, 0.035);
 };
 const clatter = (at: number, n: number, gap = 0.05) => { for (let i = 0; i < n; i++) chip(at + i * gap + (i % 3) * 0.009, i); };
+const tile = (at: number, loud = 1) => { tone(at, 1450, 0.1 * loud, 0.045, 1050); tone(at, 520, 0.12 * loud, 0.05, 380); brush(at, 0.24 * loud, 4200, 2600, 0.022, 0.001); };
 const thud = (at: number, loud = 0.7) => { tone(at, 120, loud, 0.42, 42); brush(at, 0.5 * loud, 900, 160, 0.2); };
 
 export const sounds = {
@@ -114,6 +115,10 @@ export const sounds = {
   chips: () => clatter(0, 5),
   pass: () => { tone(0, 150, 0.2, 0.08, 95); tone(0.1, 150, 0.14, 0.08, 95); }, // a knock on the table
   turn: () => mallet(0, A5, 0.09, 0.35),
+  // Tiles are hard: they click on each other and on the wood.
+  tile: () => tile(0),
+  tiles: (n = 4, gap = 0.17) => { for (let i = 0; i < n; i++) { brush(i * gap, 0.16, 1500, 3000, 0.12, 0.08); tile(i * gap + 0.13); tile(i * gap + 0.17, 0.6); } },
+  dice: () => { for (const [i, at] of [0.05, 0.2, 0.31, 0.42, 0.5, 0.59, 0.66, 0.74, 0.8, 0.9].entries()) { tone(at, 780 + ((i * 211) % 420), 0.12 - i * 0.008, 0.045, 520); brush(at, 0.2 - i * 0.014, 2600, 1700, 0.025, 0.001); } },
   allin: () => { clatter(0, 14, 0.034); thud(0.12, 0.45); mallet(0.5, D4, 0.16, 0.9); mallet(0.5, A4, 0.12, 0.9); },
   blackjack: () => [D5, Fs5, A5, D6].forEach((hz, i) => mallet(i * 0.07, hz, 0.17, 0.9)),
   win: () => [A4, D5, Fs5, A5].forEach((hz, i) => mallet(i * 0.1, hz, 0.18, i === 3 ? 0.9 : 0.45)),

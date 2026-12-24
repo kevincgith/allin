@@ -13,6 +13,7 @@ import { type TurnTime, useTurnTime } from "./clock";
 import { Compass, type CompassSpot, TurnRing } from "./Compass";
 import { Felt } from "./Felt";
 import { seatSize, type TableShape } from "./shape";
+import type { CardSet } from "../cards/sets";
 import { type Arrange, CardLayer } from "./CardLayer";
 import { Moment, type MomentInfo } from "./Moment";
 import type { PlacedCard } from "./place";
@@ -41,6 +42,7 @@ export function GameTable(p: {
   dealKey: string | number; // a new one for each deal: cards arrive afresh
   cards: PlacedCard[];
   size: number;
+  set?: CardSet; // what they are, if not playing cards
   picked?: readonly number[];
   onPick?: (card: number, on: boolean) => void;
   onSwept?: () => void; // a slide across several cards has ended
@@ -94,7 +96,7 @@ export function GameTable(p: {
           <Felt shape={p.shape} />
           {p.printed}
           {p.compass && <Compass {...p.compass} turn={turn} time={time}>{p.compass.idle}</Compass>}
-          <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} arrange={p.arrange} />
+          <CardLayer key={p.dealKey} cards={p.cards} size={p.size} ms={420 * Math.min(1.2, pace())} picked={p.picked ?? []} onPick={p.onPick ?? (() => {})} onSwept={p.onSwept} arrange={p.arrange} set={p.set} />
           {p.children}
           {moment.show && <Moment {...moment.show} key={moment.show.key} onDone={() => setMoment((m) => ({ ...m, show: null }))} />}
           {p.seats.map((s, i) => (

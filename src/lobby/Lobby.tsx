@@ -1,6 +1,8 @@
 import { parseCards } from "@allin/shared/cards/card";
+import { tiles } from "@allin/shared/games/paigow/tiles";
 import { type CSSProperties, useEffect, useState } from "react";
 import { CardFace } from "../cards/PlayingCard";
+import { TileFace } from "../cards/Tile";
 import { type GameEntry, GAMES } from "../games/registry";
 import { fetchAhead } from "../games/screens";
 import { type Lang, useWords } from "../i18n";
@@ -33,11 +35,11 @@ const Stats = ({ onOpen }: { onOpen: () => void }) => {
   );
 };
 
-const Art = ({ cards }: { cards: string }) => (
-  <div className="art" aria-hidden="true">
-    {parseCards(cards).map((c, i, all) => (
+const Art = ({ game }: { game: GameEntry }) => (
+  <div className={`art${game.tiles ? " of-tiles" : ""}`} aria-hidden="true">
+    {(game.tiles ? tiles : parseCards)(game.art).map((c, i, all) => (
       <span key={c} style={{ "--i": i - (all.length - 1) / 2 } as CSSProperties}>
-        <CardFace card={c} />
+        {game.tiles ? <TileFace card={c} w={0} /> : <CardFace card={c} />}
       </span>
     ))}
   </div>
@@ -77,7 +79,7 @@ function Games({ lang, onLang }: Props) {
           <button className="round" onClick={() => setPanel("settings")} aria-label={t("settings")}><Icon name="settings" /></button>
         </div>
         <a className="lead" {...link(first)}>
-          <Art cards={first.art} />
+          <Art game={first} />
           <div className="about">
             <div>
               <h2>{t(first.name)}</h2>
@@ -102,7 +104,7 @@ function Games({ lang, onLang }: Props) {
             <a key={g.id} className="game" style={{ "--cloth": CLOTH[g.id] } as CSSProperties} {...link(g)}>
               <h2>{t(g.name)}</h2>
               <p>{t(g.about)}</p>
-              <Art cards={g.art} />
+              <Art game={g} />
             </a>
           ))}
         </nav>

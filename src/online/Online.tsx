@@ -15,7 +15,7 @@ import { Choice } from "../ui/ui";
 import { OnlineContext } from "./context";
 import { Invite } from "./Invite";
 import { OnlineTable } from "./OnlineTable";
-import { type Asked, findTable, makeTable } from "./server";
+import { NOT_YET, type Asked, findTable, makeTable } from "./server";
 
 const me = kept("online.me", () => ({ name: "" }));
 const isLast = (x: unknown): x is { code: string; at: number } => typeof x === "object" && x !== null && "code" in x && "at" in x;
@@ -153,7 +153,7 @@ function Room({ table, link, lost }: { table: TableView; link: OnlineTable; lost
         <div className="choice">
           <div className="choice-label">{t("chooseGame")}</div>
           <div className="segments grid">
-            {GAME_IDS.map((id) => <button key={id} className={id === game ? "on" : ""} onClick={() => set({ game: id })}>{title(id)}</button>)}
+            {GAME_IDS.filter((id) => !NOT_YET.includes(id)).map((id) => <button key={id} className={id === game ? "on" : ""} onClick={() => set({ game: id })}>{title(id)}</button>)}
           </div>
         </div>
         <Choice label={t("turnTimer")} value={String(timer)} options={TIMERS.map((n) => [String(n), n ? t("seconds", n * (ONLINE[game].slow ?? 1)) : t("noLimit")] as const)} onChange={(n) => set({ timer: Number(n) })} />

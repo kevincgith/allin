@@ -5,6 +5,7 @@ import { BASES } from "@allin/shared/games/banking/game";
 import { DEFAULT_SETTINGS as BIG_TWO_USUAL, type Settings as BigTwo } from "@allin/shared/games/bigtwo/game";
 import type { Settings as DouDizhu } from "@allin/shared/games/doudizhu/game";
 import { BLINDS } from "@allin/shared/games/holdem/game";
+import { BASES as PAIGOW_BASES } from "@allin/shared/games/paigow/game";
 import { DEFAULT_SETTINGS as THIRTEEN_USUAL, type Settings as Thirteen } from "@allin/shared/games/thirteen/game";
 import type { GameId, Settings } from "@allin/shared/online/games";
 import { useWords, type Word } from "../i18n";
@@ -87,7 +88,17 @@ export function HoldemRules({ value: v, onChange }: Props<{ blind: number }>) {
   return <Choice label={t("blindRule")} value={String(v.blind)} options={BLINDS.map((n) => [String(n), `${n / 2} / ${n}`] as const)} onChange={(n) => onChange({ blind: Number(n) })} />;
 }
 
-const RULES = { bigtwo: BigTwoRules, doudizhu: DouDizhuRules, thirteen: ThirteenRules, samgong: BankRules, holdem: HoldemRules, niuniu: BankRules };
+export function PaiGowRules({ value: v, onChange }: Props<{ small: boolean; base: number }>) {
+  const t = useWords();
+  return (
+    <>
+      <Choice label={t("sizeRule")} note={t("sizeNote")} value={v.small} options={[[false, t("bigGame")], [true, t("smallGame")]]} onChange={(small) => onChange({ small })} />
+      <Choice label={t("baseRule")} value={String(v.base)} options={PAIGOW_BASES.map((n) => [String(n), amount(n)] as const)} onChange={(n) => onChange({ base: Number(n) })} />
+    </>
+  );
+}
+
+const RULES = { bigtwo: BigTwoRules, doudizhu: DouDizhuRules, thirteen: ThirteenRules, samgong: BankRules, holdem: HoldemRules, niuniu: BankRules, paigow: PaiGowRules };
 
 export function HouseRules({ game, value, onChange }: { game: GameId; value: Settings; onChange: (s: Settings) => void }) {
   const Rules = RULES[game] as unknown as (p: Props<Settings>) => ReactNode;

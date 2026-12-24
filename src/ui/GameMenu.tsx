@@ -10,13 +10,14 @@ export type Level = "easy" | "normal" | "strong";
 
 // The menu every game has: how to play, a new game, and settings - the
 // app's own, then whatever the game adds.
-export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose }: {
+export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onLesson, onClose }: {
   how: ReactNode;
   level?: Level;
   onLevel?: (l: Level) => void;
   extra?: ReactNode;
   rules?: ReactNode;
   onNewGame: () => void;
+  onLesson?: () => void; // the game has a lesson
   onClose: () => void;
 }) {
   const t = useWords();
@@ -35,6 +36,7 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onClose
       <div className="menu-buttons">
         <button onClick={() => setReading(true)}>{t("howToPlay")}</button>
         {online ? <button disabled={online.lost} onClick={() => { online.link.leave(); location.hash = "#/online"; }}>{t("leaveTable")}</button> : <button className="gold" onClick={onNewGame}>{t("newGame")}</button>}
+        {onLesson && <button className="wide" onClick={onLesson}>{t("lesson")}</button>}
         {online?.table.seats[online.table.you]!.host && <button className="gold wide" disabled={online.lost} onClick={() => online.link.send({ t: "stop" })}>{t("changeGame")}</button>}
       </div>
       {online && <Invite code={online.table.code} />}

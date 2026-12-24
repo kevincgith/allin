@@ -1,4 +1,11 @@
 import { seededRandom } from "@allin/shared/cards/deck";
+import { BOTS, chances } from "@allin/shared/games/paigow/bots";
+import { paigow } from "@allin/shared/games/paigow/game";
+import { splits, strength } from "@allin/shared/games/paigow/hands";
+import { tiles } from "@allin/shared/games/paigow/tiles";
+import { TILE_RATIO } from "../cards/tileShape";
+import { layoutTable as layoutPaiGow, OPEN as PAID } from "./paigow/layout";
+import { PUZZLE } from "./paigow/puzzle";
 import * as ddz from "@allin/shared/games/doudizhu/game";
 import { bigTwo, DEFAULT_SETTINGS } from "@allin/shared/games/bigtwo/game";
 import { expect, it } from "vitest";
@@ -167,4 +174,35 @@ it("keeps \u9b25\u5730\u4e3b's longest plays on the table", () => {
       expect(pile).toHaveLength(20);
       for (const c of pile) expect(c.x - c.w / 2 >= 0 && c.x + c.w / 2 <= W, name).toBe(true);
     }
+});
+
+it("fits \u724c\u4e5d on every screen, every tile clear of everyone else's and large enough to tap", () => {
+  for (const small of [false, true]) {
+    let { state } = paigow.start({ small, base: 20, chips: 10_000 }, seededRandom(1));
+    const views = [];
+    for (let seat = paigow.toAct(state); seat !== null; seat = paigow.toAct(state)) {
+      const r = paigow.play(state, seat, BOTS.normal(paigow.viewFor(state, seat), seededRandom(1)), seededRandom(1));
+      if (!r.ok) throw new Error(r.why);
+      state = r.state;
+      if (state.phase !== "stake") views.push(paigow.viewFor(state, 0));
+    }
+    for (const v of views)
+      for (const [name, [W, H]] of Object.entries({ ...SCREENS, "first iPhone SE": [320, 568] as const, "its side": [568, 320] as const })) {
+        const t = layoutPaiGow(v, v.tiles, W, H, PAID.paid);
+        const boxes = t.cards.map((c) => ({ of: c.id.startsWith("m") ? "m" : c.id.split("-")[0]!, l: c.x - c.w / 2, r: c.x + c.w / 2, t: c.y - (c.w * TILE_RATIO) / 2, b: c.y + (c.w * TILE_RATIO) / 2 }));
+        expect(boxes).toHaveLength(small ? 8 : 16);
+        for (const a of boxes) {
+          expect(a.l >= 0 && a.r <= W && a.b <= t.controls - 105, `${name} ${v.phase}`).toBe(true);
+          if (a.of === "m") expect(a.r - a.l, `${name} ${v.phase}`).toBeGreaterThanOrEqual(44);
+          for (const b of boxes) if (a !== b) expect(a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b, name).toBe(false);
+        }
+      }
+  }
+});
+
+it("asks a fair last question in \u724c\u4e5d's lesson: the best single hand isn't the best split", () => {
+  const mine = tiles(PUZZLE);
+  const [best, next] = chances(mine, false);
+  expect(strength(...best!.split.high)).toBeLessThan(Math.max(...splits(mine).map((s) => strength(...s.high))));
+  expect(best!.win - best!.lose).toBeGreaterThan(next!.win - next!.lose + 0.1);
 });

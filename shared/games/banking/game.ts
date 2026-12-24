@@ -5,7 +5,7 @@
 //   base x stake x the banker's bid x what the winning hand is worth.
 import type { Card } from "../../cards/card";
 import { deal, fullDeck, shuffle, type Random } from "../../cards/deck";
-import { topUp } from "../chips";
+import { settleUp, topUp } from "../chips";
 import type { Rules } from "../rules";
 
 export const SEATS = 4;
@@ -77,17 +77,7 @@ export function settle(kind: Kind, s: Pick<State, "hands" | "chips" | "stakes" |
   const worth = s.hands.map((h) => kind.times(h));
   const mark = s.hands.map((h) => kind.strength(h));
   const wins = mark.map((v, i) => (i === banker ? 0 : Math.sign(v - mark[banker]!)));
-  // Nobody pays more than they have: the banker collects first, then pays
-  // out, sharing what there is if it falls short.
-  const due = wins.map((w, i) => {
-    const n = s.settings.base * s.times * (s.stakes[i] ?? 0) * worth[w > 0 ? i : banker]!;
-    return w > 0 ? n : w < 0 ? -Math.min(n, s.chips[i]!) : 0;
-  });
-  const till = s.chips[banker]! - due.reduce((t, n) => t + Math.min(0, n), 0);
-  const owed = due.reduce((t, n) => t + Math.max(0, n), 0);
-  const deltas = due.map((n) => (n > 0 && owed > till ? Math.floor((n * till) / owed) : n));
-  deltas[banker] = 0;
-  deltas[banker] = 0 - deltas.reduce((a, b) => a + b, 0);
+  const deltas = settleUp(s.chips, banker, wins.map((w, i) => w * s.settings.base * s.times * (s.stakes[i] ?? 0) * worth[w > 0 ? i : banker]!));
   return { wins, times: worth, deltas };
 }
 

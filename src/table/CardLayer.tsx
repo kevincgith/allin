@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
-import { CardBack, CardFace } from "../cards/PlayingCard";
+import { type CardSet, PLAYING } from "../cards/sets";
 import { pace } from "../settings";
-import { CARD_RATIO, type PlacedCard, type Spot } from "./place";
+import type { PlacedCard, Spot } from "./place";
 
 const EASE = "cubic-bezier(.22,.9,.3,1)";
 const SPRING = "cubic-bezier(.3,1.45,.5,1)";
@@ -26,20 +26,21 @@ function gather(layer: HTMLElement) {
 
 // Every card is drawn at the layer's full size and scaled down from it, so
 // growing or shrinking on the way somewhere stays sharp and smooth.
-const transform = (s: Spot, size: number) =>
-  `translate3d(${(s.x - size / 2).toFixed(1)}px,${(s.y - (size * CARD_RATIO) / 2).toFixed(1)}px,0) rotate(${s.angle.toFixed(1)}deg) scale(${(s.w / size).toFixed(3)})`;
+const transform = (s: Spot, size: number, ratio: number) =>
+  `translate3d(${(s.x - size / 2).toFixed(1)}px,${(s.y - (size * ratio) / 2).toFixed(1)}px,0) rotate(${s.angle.toFixed(1)}deg) scale(${(s.w / size).toFixed(3)})`;
 
 // A card thrown or carried is nearer you on the way: it swells a little.
 const carry = (el: HTMLElement, ms: number, delay: number) => el.animate([{ scale: 1 }, { scale: 1.13, offset: 0.4 }, { scale: 1 }], { duration: ms, delay, easing: "ease-out" });
 
-const TableCard = memo(function TableCard({ p, size, ms }: { p: PlacedCard; size: number; ms: number }) {
+const TableCard = memo(function TableCard({ p, size, ms, set }: { p: PlacedCard; size: number; ms: number; set: CardSet }) {
+  const { Face, Back, ratio } = set;
   const ref = useRef<HTMLDivElement>(null);
   // On its first showing only: arrive from somewhere, face down if it was
   // dealt, once the last hand has been gathered up.
-  const [arrival] = useState({ p, size, ms });
+  const [arrival] = useState({ p, size, ms, ratio });
   const flips = arrival.ms > 0 && !!arrival.p.from && !!arrival.p.flips && arrival.p.card !== null;
   useLayoutEffect(() => {
-    const { p, size, ms } = arrival;
+    const { p, size, ms, ratio } = arrival;
     const el = ref.current!;
     if (!p.from || ms === 0) return;
     const lead = el.closest(".stage")?.querySelector(".leaving") ? LEAVE * pace() : 0;
@@ -47,7 +48,7 @@ const TableCard = memo(function TableCard({ p, size, ms }: { p: PlacedCard; size
     el.style.setProperty("--flip", `${Math.round(delay + ms * 0.62)}ms`);
     if (p.emerges && delay) el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay });
     const spin = p.z % 2 ? 28 : -22;
-    el.animate([{ transform: transform({ ...p.from, angle: p.from.angle + spin }, size) }, { transform: transform(p, size) }], { duration: ms, delay, easing: EASE, fill: "backwards" });
+    el.animate([{ transform: transform({ ...p.from, angle: p.from.angle + spin }, size, ratio) }, { transform: transform(p, size, ratio) }], { duration: ms, delay, easing: EASE, fill: "backwards" });
     carry(el, ms, delay);
   }, [arrival]);
   // Later on, a long way to go is a throw too.
@@ -61,16 +62,16 @@ const TableCard = memo(function TableCard({ p, size, ms }: { p: PlacedCard; size
   return (
     <div
       ref={ref}
-      className={`table-card${p.lifted ? " lifted" : ""}${p.turns ? " turns" : ""}${p.faded ? " faded" : ""}${p.best ? " best" : ""}${p.past ? " past" : ""}`}
+      className={`table-card ${set.id}${p.lifted ? " lifted" : ""}${p.turns ? " turns" : ""}${p.faded ? " faded" : ""}${p.best ? " best" : ""}${p.past ? " past" : ""}`}
       data-card={p.tap ? p.card : undefined}
-      style={{ width: size, height: size * CARD_RATIO, transform: transform(p, size), zIndex: p.z, opacity: p.opacity ?? 1, visibility: p.hidden ? "hidden" : undefined, transition: `${move}, opacity ${ms}ms, scale 0.16s, rotate 0.16s, box-shadow 0.16s, filter 0.3s` }}
+      style={{ width: size, height: size * ratio, transform: transform(p, size, ratio), zIndex: p.z, opacity: p.opacity ?? 1, visibility: p.hidden ? "hidden" : undefined, transition: `${move}, opacity ${ms}ms, scale 0.16s, rotate 0.16s, box-shadow 0.16s, filter 0.3s` }}
     >
       {flips ? (
         <div className="flips">
-          <CardFace card={p.card!} />
-          <CardBack />
+          <Face card={p.card!} w={p.w} />
+          <Back />
         </div>
-      ) : p.card === null ? <CardBack /> : p.turns ? <div className="turned"><CardFace card={p.card} /></div> : <CardFace card={p.card} />}
+      ) : p.card === null ? <Back /> : p.turns ? <div className="turned"><Face card={p.card} w={p.w} /></div> : <Face card={p.card} w={p.w} />}
     </div>
   );
 });
@@ -92,7 +93,7 @@ interface Drag { x: number; y: number; card: number; all: readonly number[]; els
 // parents, so any card can move from anywhere to anywhere. Tap a card to
 // pick it, or slide across several: the first one touched says whether the
 // rest are picked or put back, and a slide may start beside the hand.
-export function CardLayer({ cards, size, ms, picked, onPick, onSwept, arrange }: { cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined; arrange?: Arrange | undefined }) {
+export function CardLayer({ cards, size, ms, picked, onPick, onSwept, arrange, set = PLAYING }: { set?: CardSet | undefined; cards: PlacedCard[]; size: number; ms: number; picked: readonly number[]; onPick: (card: number, on: boolean) => void; onSwept?: (() => void) | undefined; arrange?: Arrange | undefined }) {
   const slide = useRef<{ x: number; y: number; on: boolean | null; last: number | null; picked: number } | null>(null);
   const drag = useRef<Drag | null>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -108,7 +109,7 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, arrange }:
   const placeAt = (d: Drag, x: number, y: number): number | null => {
     let [best, near] = [null as number | null, Infinity];
     for (const p of d.places) {
-      const [dx, dy] = [Math.abs(x - d.left - p.x) / p.w, Math.abs(y - d.top - p.y) / (p.w * CARD_RATIO)];
+      const [dx, dy] = [Math.abs(x - d.left - p.x) / p.w, Math.abs(y - d.top - p.y) / (p.w * set.ratio)];
       if (dx < 1.7 && dy < 0.62 && dx + dy * 3 < near) [best, near] = [p.card, dx + dy * 3];
     }
     return best;
@@ -195,7 +196,7 @@ export function CardLayer({ cards, size, ms, picked, onPick, onSwept, arrange }:
       onPointerLeave={end}
     >
       {[...cards].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => (
-        <TableCard key={p.id} p={p} size={size} ms={ms} />
+        <TableCard key={p.id} p={p} size={size} ms={ms} set={set} />
       ))}
     </div>
   );

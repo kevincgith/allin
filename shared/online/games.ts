@@ -10,6 +10,8 @@ import { DEFAULT_SETTINGS as doudizhuSettings, doudizhu, type Move as DouDizhuMo
 import { BOTS as holdemBots } from "../games/holdem/bots";
 import { BLINDS, holdem, type Move as HoldemMove } from "../games/holdem/game";
 import { BOTS as niuniuBots, rules as niuniu } from "../games/niuniu/index";
+import { BOTS as paigowBots } from "../games/paigow/bots";
+import { BASES as PAIGOW_BASES, type Move as PaigowMove, paigow, type State as PaigowState } from "../games/paigow/game";
 import type { Bot, Rules } from "../games/rules";
 import { BOTS as samgongBots, rules as samgong } from "../games/samgong/index";
 import { BOTS as thirteenBots } from "../games/thirteen/bots";
@@ -77,6 +79,15 @@ const all = {
     readMove: (x: Record<string, unknown>): HoldemMove | null => (x.t === "fold" || x.t === "call" ? { t: x.t } : x.t === "raise" && whole(x.to) ? { t: "raise", to: x.to } : null),
   },
   niuniu: bank(niuniu, niuniuBots),
+  paigow: {
+    rules: paigow, bots: paigowBots, settings: { small: false, base: 20 }, options: { small: either, base: PAIGOW_BASES }, slow: 2,
+    readMove(x: Record<string, unknown>): PaigowMove | null {
+      if (x.t === "stake") return whole(x.n) ? { t: "stake", n: x.n } : null;
+      const [low, high] = [cards(x.low), cards(x.high)];
+      return x.t === "set" && low?.length === 2 && high?.length === 2 ? { t: "set", low: [low[0]!, low[1]!], high: [high[0]!, high[1]!] } : null;
+    },
+    waiting: (s: PaigowState) => (s.phase === "over" ? [] : s.phase === "set" ? missing(s.sets) : missing(s.bets).filter((i) => i !== s.banker)),
+  },
 };
 
 export type GameId = keyof typeof all;
