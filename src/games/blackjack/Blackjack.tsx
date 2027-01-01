@@ -167,7 +167,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         dealKey={v.hand}
         cards={table.cards}
         size={W && Math.max(table.size, 1)}
-        seats={[{ x: table.dealer.x, y: table.dealer.y, face: "lady", name: t("dealer") }]}
+        seats={[{ x: table.dealer.x, y: table.dealer.y, face: "jack", name: t("dealer") }]}
         flash={paid ? r.deltas[ME]! > 0 && { key: `w${v.hand}`, kind: "win", text: signedAmount(r.deltas[ME]!), wait: 300 } : me.hands.some(isBlackjack) && { key: `bj${v.hand}`, kind: "blackjack", text: t("blackjack"), wait: 950 }}
         turn={mine ? ME : null}
         turnKey={`${v.hand}-${v.turn?.hand}-${me.hands.map((h) => h.cards.length).join()}`}

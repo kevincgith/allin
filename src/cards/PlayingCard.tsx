@@ -4,9 +4,9 @@ import { courtUrl, isCourt } from "./courts";
 import { CARD_H, CARD_W, COURT_CROP, COURT_H, COURT_W, JOKER_ART, JOKER_LETTERS, RANK_PATHS, SUIT_COLOURS, SUIT_PATHS } from "./faces";
 
 // One figure from a court card, to fill whatever box it's given.
-export function CourtFigure({ card, crop = COURT_CROP, ...box }: { card: Card; crop?: string; x?: number; y?: number; width?: number | string; height?: number | string }) {
+function CourtFigure({ card, ...box }: { card: Card; x: number; y: number; width: number; height: number }) {
   return (
-    <svg {...box} viewBox={crop} preserveAspectRatio="xMidYMin slice">
+    <svg {...box} viewBox={COURT_CROP} preserveAspectRatio="xMidYMin slice">
       <image href={courtUrl(card)} width={COURT_W} height={COURT_H} />
     </svg>
   );
