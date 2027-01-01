@@ -213,6 +213,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        won={paid && r.deltas}
         W={W}
         H={H}
         shape={table.shape}

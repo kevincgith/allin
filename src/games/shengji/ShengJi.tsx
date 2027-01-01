@@ -146,7 +146,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     : has(events, "trump") ? { key: `t${v.deal}`, text: v.suit === null ? t("sjNone") : t("sjAre", t(SUIT_WORDS[v.suit]!)), kind: "call" as const, wait: events.some((e) => e.t === "batch") ? 900 : 200 }
     : thrown ? { key: `l${v.deal}-${last}`, text: t("sjFailed"), kind: "call" as const }
     : led.length > 1 ? { key: `l${v.deal}-${last}`, text: t("sjThrow"), kind: "call" as const }
-    : led[0] && led[0].len > 1 && { key: `l${v.deal}-${last}`, text: t("sjTractor"), kind: "call" as const };
+    : led[0] && led[0].len > 1 && { key: `l${v.deal}-${last}`, text: t("sjTractor"), kind: "call" as const, art: "tractor" as const };
   useRecord("shengji", r && { ...r, hand: v.hand, deal: v.deal }, r?.deltas[me] ?? 0);
   const shown = useLater(r !== null, 1500);
 
@@ -156,6 +156,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        won={live && v.result?.deltas}
         W={W}
         H={H}
         shape={table.shape}

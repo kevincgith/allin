@@ -8,6 +8,7 @@ import { NextHand } from "../../table/NextHand";
 import { Avatar } from "../../ui/Avatar";
 import { Count } from "../../ui/Count";
 import { Example } from "../../ui/Example";
+import { moodOf } from "../../ui/players";
 import { useSeats } from "../../ui/seats";
 import { Suit } from "../../ui/Suit";
 import { Sheet } from "../../ui/ui";
@@ -54,7 +55,7 @@ export function Outcome({ v, r, session }: { v: View; r: Result; session: Pick<S
           const up = side === gained ? r.up : 0;
           return (
             <div key={side} className={`sj-side${side === gained ? " won" : ""}`}>
-              <span className="faces"><Avatar face={face(a)} /><Avatar face={face(b)} /></span>
+              <span className="faces">{[a, b].map((s) => <Avatar key={s} face={face(s)} mood={moodOf(r.deltas[s])} />)}</span>
               <span>
                 <b>{side === ours ? t("sjTeamUs", name(b)) : t("sjTeamThem", name(a), name(b))}</b>
                 <small>{[up ? t("sjUp", up) : t("sjSame"), ...(side === gained && r.champion === null ? [`${t("sjDealsNext")}: ${name(deals)}`] : [])].join(" \u00b7 ")}</small>

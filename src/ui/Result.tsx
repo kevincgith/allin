@@ -5,7 +5,7 @@ import { useWords } from "../i18n";
 import { Avatar } from "./Avatar";
 import { NextHand } from "../table/NextHand";
 import type { Session } from "../session/session";
-import { signed } from "./players";
+import { moodOf, signed } from "./players";
 import { useSeats } from "./seats";
 import { Sheet } from "./ui";
 
@@ -34,7 +34,7 @@ export function Result({ title, about, rows, session }: { title: string; about?:
         {about && <p className="result-about">{about}</p>}
         {[...rows].sort((a, b) => b.points - a.points).map((r) => (
           <div key={r.seat} className={`score-row${r.won ? " won" : ""}`}>
-            <Avatar face={face(r.seat)} />
+            <Avatar face={face(r.seat)} mood={moodOf(r.points)} />
             <div className="who">
               <b>{name(r.seat)}</b>
               <small>{r.note}</small>

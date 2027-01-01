@@ -106,7 +106,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   const last = v.turns.findLastIndex((x) => x.cards);
   const big = last < v.round ? null : classify(v.turns[last]!.cards!, v.settings);
   const flash = v.result?.winner === me ? { key: `w${v.hand}`, kind: "win" as const, wait: 500 }
-    : big && big.cards.length === 5 && { key: `${v.hand}-${last}`, text: t(big.kind), kind: big.kind === "fourOfAKind" || big.kind === "straightFlush" ? "bomb" as const : "call" as const };
+    : big && big.cards.length === 5 && { key: `${v.hand}-${last}`, text: t(big.kind), kind: big.kind === "fourOfAKind" || big.kind === "straightFlush" ? "bomb" as const : "call" as const, art: big.kind === "fourOfAKind" ? "bomb" as const : undefined };
   useRecord("bigtwo", v.result, v.result?.deltas[me] ?? 0);
   const gone = [...v.cards, ...v.turns.flatMap((x) => x.cards ?? [])];
   const left = [2, 1, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((n) => [n === 1 ? "A" : ({ 11: "J", 12: "Q", 13: "K" }[n] ?? String(n)), 4 - gone.filter((c) => rankOf(c) === n).length] as const);
@@ -117,6 +117,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        won={live && v.result?.deltas}
         W={W}
         H={H}
         shape={table.shape}

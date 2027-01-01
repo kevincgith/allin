@@ -5,6 +5,7 @@ import { useOnline } from "../online/context";
 import { pace } from "../settings";
 import { Avatar, type Face } from "../ui/Avatar";
 import { Stack } from "../ui/Chips";
+import { moodOf } from "../ui/players";
 import { useSeats } from "../ui/seats";
 import { TipLine } from "../ui/TipLine";
 import { type Tip, useTip } from "../ui/tips";
@@ -55,6 +56,7 @@ export function GameTable(p: {
   turn?: number | null; // the one seat to act
   turnKey?: string; // a new one for each turn
   compass?: (CompassSpot & { sides: readonly number[]; idle: ReactNode }) | null;
+  won?: readonly number[] | false | null | undefined; // what each seat won or lost, once it shows: their faces say so
   status?: ReactNode;
   tone?: "mine" | "warn";
   tips?: readonly Tip[]; // the first that fits and hasn't been seen shows as the status
@@ -100,9 +102,9 @@ export function GameTable(p: {
           {p.children}
           {moment.show && <Moment {...moment.show} key={moment.show.key} onDone={() => setMoment((m) => ({ ...m, show: null }))} />}
           {p.seats.map((s, i) => (
-            <div key={i} className={`seat${s.acting ? " acting" : ""}${s.dim ? " dim" : ""}`} style={{ left: s.x, top: s.y }}>
+            <div key={i} className={`seat${p.won && p.won[others[i]!]! > 0 ? " winner" : ""}${s.acting ? " acting" : ""}${s.dim ? " dim" : ""}`} style={{ left: s.x, top: s.y }}>
               {s.stack !== undefined && s.stack > 0 && <span className={`bankroll${s.x > W * 0.6 ? " left" : ""}`}><Stack n={s.stack} w={W < 360 ? 14 : 18} most={W < 360 ? 1 : 2} /></span>}
-              <Avatar face={s.face} />
+              <Avatar face={s.face} mood={moodOf((p.won || [])[others[i]!])} />
               {ring(others[i]!, time)}
               {s.count !== undefined && <b className={`count${s.few ? " few" : ""}`}>{s.count}</b>}
               {s.tag && <span className="tag">{s.tag}</span>}
@@ -117,7 +119,7 @@ export function GameTable(p: {
             {p.above}
             {online && <TurnClock />}
             <div className={`status ${p.tone ?? ""}`}>
-              <span className={`mine-face${turn === me ? " acting" : ""}`}><Avatar face={face(me)} />{ring(me, time)}</span>
+              <span className={`mine-face${turn === me ? " acting" : ""}`}><Avatar face={face(me)} mood={moodOf((p.won || [])[me])} />{ring(me, time)}</span>
               {p.you}
               {tip ? <TipLine key={tip} word={tip} /> : <span className="says">{p.status}</span>}
               {p.tool}

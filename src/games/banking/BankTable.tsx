@@ -102,6 +102,7 @@ function Table({ look, session, onNewGame }: { look: Look; session: Session<View
     <div className="table">
       <GameTable
         stage={stage}
+        won={paid && r.deltas}
         W={W}
         H={H}
         shape={table.shape}

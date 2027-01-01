@@ -11,6 +11,7 @@ import { useDirector } from "../../table/director";
 import { Counter } from "../../table/Counter";
 import { roomAbove } from "../../table/room";
 import { Mark } from "../../table/Felt";
+import type { EffectName } from "../../table/Effects";
 import { GameTable } from "../../table/GameTable";
 import { sounds } from "../../table/sound";
 import { tidy } from "../../table/tidy";
@@ -38,6 +39,7 @@ const NAMES: Record<Kind, Word> = {
 const RANKS = ["3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2"];
 // The kinds offered by name.
 const PICKS: readonly Kind[] = ["pair", "tripleOne", "triplePair", "straight", "pairs", "plane", "planeOnes", "planePairs", "bomb", "rocket"];
+const EFFECTS: Partial<Record<Kind, EffectName>> = { bomb: "bomb", rocket: "rocket", plane: "plane", planeOnes: "plane", planePairs: "plane" };
 const BIG: readonly Kind[] = ["bomb", "rocket", "plane", "planeOnes", "planePairs", "straight", "pairs"];
 
 export default function DouDizhu() {
@@ -115,7 +117,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   const last = v.turns.findLastIndex((x) => x.cards);
   const kind = last < v.round ? null : readings(v.turns[last]!.cards!)[0]!.kind;
   const flash = r && r.deltas[me]! > 0 ? { key: `w${v.deal}`, kind: "win" as const, wait: 500 }
-    : kind && BIG.includes(kind) && { key: `${v.deal}-${last}`, text: t(NAMES[kind]), kind: kind === "bomb" || kind === "rocket" ? "bomb" as const : "call" as const };
+    : kind && BIG.includes(kind) && { key: `${v.deal}-${last}`, text: t(NAMES[kind]), kind: kind === "bomb" || kind === "rocket" ? "bomb" as const : "call" as const, art: EFFECTS[kind] };
   useRecord("doudizhu", r, r?.deltas[me] ?? 0);
   const gone = count([...v.cards, ...v.turns.flatMap((x) => x.cards ?? [])]);
   const left = [...RANKS, t("smallJoker"), t("bigJoker")].map((name, i) => [name, (i > 12 ? 1 : 4) - gone[i]!] as const).reverse();
@@ -124,6 +126,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
     <div className="table">
       <GameTable
         stage={stage}
+        won={live && v.result?.deltas}
         W={W}
         H={H}
         shape={table.shape}

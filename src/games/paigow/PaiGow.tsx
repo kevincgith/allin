@@ -172,6 +172,7 @@ function Table({ session, onNewGame, onLesson }: { session: Session<View, Move, 
     <div className="table">
       <GameTable
         stage={stage}
+        won={paid && r.deltas}
         W={W}
         H={H}
         set={TILE_SET}

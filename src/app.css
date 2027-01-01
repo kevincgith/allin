@@ -304,6 +304,8 @@ section > h2 { margin-bottom: 12px; }
 .table .avatar { box-shadow: 0 0 0 2px #f3dcae, 0 0 0 4px #7c5526, 0 4px 9px 2px rgb(0 0 0 / 0.45); }
 .seat { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 400; }
 .seat .avatar { position: absolute; width: var(--seat); height: var(--seat); left: calc(var(--seat) / -2); top: calc(var(--seat) / -2); transition: box-shadow var(--mid); }
+.seat.winner .avatar { box-shadow: 0 0 0 3.5px var(--yellow), 0 0 18px 5px rgb(255 208 74 / 0.45); animation: cheer calc(0.5s * var(--pace, 1)) ease-in-out 3; }
+@keyframes cheer { 40% { transform: translateY(-9px) rotate(-5deg); } 70% { transform: translateY(0) rotate(4deg); } }
 .seat.acting .avatar { box-shadow: 0 0 0 3.5px var(--accent), 0 0 18px 5px rgb(255 208 74 / 0.45); animation: breathe 1.3s ease-in-out infinite alternate; }
 @keyframes breathe { to { transform: scale(1.07); } }
 .plate { flex: none; padding: 2px 10px; border-radius: var(--corner-round); background: var(--plate); box-shadow: inset 0 0 0 1px rgb(201 153 79 / 0.55), 0 2px 5px rgb(0 0 0 / 0.35); font-size: var(--text-s); font-weight: 700; white-space: nowrap; }
@@ -426,6 +428,27 @@ section > h2 { margin-bottom: 12px; }
 .moment { position: absolute; inset: 0; z-index: 950; overflow: hidden; pointer-events: none; }
 .moment > * { position: absolute; }
 .moment span { left: 0; right: 0; top: 30%; text-align: center; font-size: var(--text-xxxl); font-weight: 900; line-height: 1.15; color: #fff3cf; -webkit-text-stroke: 7px #2a1a0c; paint-order: stroke fill; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.45)); animation: call var(--long) var(--wait) both; }
+/* (Gold leaf over the dark edge.) */
+.moment span::after { content: attr(data-text); position: absolute; inset: 0; -webkit-text-stroke: 0; background: linear-gradient(#fffbe6 18%, #ffd85e 46%, #e9971f 54%, #ffe48f 82%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.moment.with-art span { top: 35%; }
+.moment.with-art em { top: 30%; }
+.effect { left: 50%; top: 30%; }
+.effect svg { display: block; overflow: visible; filter: drop-shadow(0 7px 7px rgb(0 0 0 / 0.45)); }
+.of-bomb { width: 108px; margin: -72px -54px; animation: bomb-fall calc(var(--long) * 0.37) cubic-bezier(.45, .2, .8, .75) var(--wait) both; }
+.of-bomb ~ span, .of-rocket ~ span { animation-delay: calc(var(--wait) + var(--long) * 0.3); animation-duration: calc(var(--long) * 0.7); }
+.moment.with-art.is-bomb em { opacity: 0; animation-delay: calc(var(--wait) + var(--long) * 0.3); animation-fill-mode: forwards; }
+.of-rocket { width: 92px; margin: 0 -46px; animation: lift-up calc(var(--long) * 0.85) cubic-bezier(.6, 0, .75, .5) var(--wait) both; }
+.flame { transform-origin: 60px 128px; animation: flicker 0.09s linear infinite alternate; }
+.of-plane { left: 0; width: 190px; margin-top: -62px; animation: fly-by var(--long) cubic-bezier(.25, .7, .75, .3) var(--wait) both; }
+.of-tractor { left: 0; width: 150px; margin-top: -78px; animation: fly-by var(--long) cubic-bezier(.25, .7, .75, .3) var(--wait) both; }
+.of-tractor svg { animation: jolt 0.13s linear infinite alternate; }
+.wheel { transform-box: fill-box; transform-origin: center; animation: roll 0.6s linear infinite; }
+@keyframes bomb-fall { from { transform: translate(-80px, -34vh) rotate(-50deg); } 80% { transform: none; opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes lift-up { from { transform: translateY(75vh); } 45% { transform: translateY(8vh); } to { transform: translateY(-90vh); } }
+@keyframes flicker { from { transform: scaleY(0.82); } to { transform: scaleY(1.12); } }
+@keyframes fly-by { from { transform: translateX(-210px); } to { transform: translateX(calc(100vw + 30px)); } }
+@keyframes jolt { to { transform: translateY(-2px); } }
+@keyframes roll { to { transform: rotate(1turn); } }
 .moment.is-bomb span, .moment.is-sweep span, .moment.is-allin span, .moment.is-blackjack span { top: 28%; font-size: clamp(44px, 15vw, 72px); color: #ffe08a; -webkit-text-stroke-width: 11px; }
 .moment.is-bomb span { -webkit-text-stroke-color: #a3141f; }
 .moment.is-sweep span { -webkit-text-stroke-color: #14407e; animation-name: slash; }

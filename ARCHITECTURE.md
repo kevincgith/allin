@@ -175,7 +175,8 @@ of its own, or it inherits how the last one closed.
 
 ## Look and help at the table
 
-- The players' faces are drawn for this game, in `src/ui/Avatar.tsx`; who sits where is in `src/ui/players.ts`.
+- The players' faces are drawn for this game, in `src/ui/Avatar.tsx`; who sits where is in `src/ui/players.ts`. They show how a hand went: `GameTable`'s `won` is what each seat won or lost.
+- Pictures that come with a big play (bomb, rocket, plane, tractor) are in `src/table/Effects.tsx`; a moment names one as `art`.
 - Each game has its own cloth colour, in `src/ui/cloth.ts`: its lobby tile, its table and its buttons all use it. Yellow marks the main button. Pages and panels follow the phone's light or dark setting; tables don't.
 - The button row holds decisions only, and is put away (`away`) when there are none to make; where you hold a hand and turns come round quickly (`stay`), it stays in its place, plainly off. The way out (pass, fold, stand) is red on the left, going along (call, hit) green, the big move gold on the right under the thumb. A tool (sort, clear, a hint where it isn't a decision) is one round button at the end of the status line (`tool`).
 - Tips (`src/ui/tips.ts`) show in the status line at a moment they help, each once. A game passes a list of `[word, now]`; the player can turn them off.
