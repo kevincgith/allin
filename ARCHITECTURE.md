@@ -145,6 +145,18 @@ only there do bot levels differ, since otherwise nobody knows anything.
   odds are worked out by the bots' own code, and a test checks its puzzle still has the answer it teaches.
 - Online, `NOT_YET` in `src/online/server.ts` holds back games the running server doesn't know.
 
+## 升級
+
+- Two packs, so a card is 0 to 107 and what's printed on it is that over 54 (`hands.ts`, `print`). `TWO_PACKS`
+  in `src/cards/sets.ts` draws them.
+- `hands.ts` knows trumps, runs of pairs (拖拉機), what must be followed and who wins; `game.ts` has the calling,
+  the kitty, throws and levels. Its head says which rule was taken where sources differ.
+- Cards come five at a time, and only someone who could call something new is asked, so calling is a race as at a
+  real table without being a race of fingers.
+- `bots.ts`: one way of playing for all, `choose` by score. `normal` remembers every card; `strong` also plays its
+  best ideas out over deals that fit what's known. Its time goes up with hand size, so deals go down with it.
+- A finished trick stays in view a moment, then goes to its winner: that is the screen's doing (`swept`), not the rules'.
+
 ## Panels and mishaps
 
 The lobby's Settings, record and Home Screen note are in `src/lobby/Panels.tsx`.

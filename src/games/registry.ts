@@ -22,4 +22,5 @@ export const GAMES: readonly GameEntry[] = [
   { id: "holdem", name: "holdem", about: "holdemAbout", art: "AH AS", load: () => import("./holdem/Holdem") },
   { id: "niuniu", name: "niuniu", about: "niuniuAbout", art: "TS QD KC 4H 6S", load: () => import("./niuniu/NiuNiu") },
   { id: "paigow", name: "paigow", about: "paigowAbout", art: "heaven nine six three", tiles: true, load: () => import("./paigow/PaiGow") },
+  { id: "shengji", name: "shengji", about: "shengjiAbout", art: "KS QS JS BJ RJ", load: () => import("./shengji/ShengJi") },
 ];

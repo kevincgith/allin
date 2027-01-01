@@ -7,8 +7,8 @@ export const Example = ({ name, cards }: { name: ReactNode; cards: string }) => 
   <div className="example">
     <span>{name}</span>
     <div className="mini">
-      {parseCards(cards).map((c) => (
-        <CardFace key={c} card={c} />
+      {parseCards(cards).map((c, i) => (
+        <CardFace key={i} card={c} />
       ))}
     </div>
   </div>

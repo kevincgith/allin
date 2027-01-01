@@ -13,6 +13,9 @@ import { BOTS as niuniuBots, rules as niuniu } from "../games/niuniu/index";
 import { BOTS as paigowBots } from "../games/paigow/bots";
 import { BASES as PAIGOW_BASES, type Move as PaigowMove, paigow, type State as PaigowState } from "../games/paigow/game";
 import type { Bot, Rules } from "../games/rules";
+import { BOTS as shengjiBots } from "../games/shengji/bots";
+import { DEFAULT_SETTINGS as shengjiSettings, type Move as ShengjiMove, shengji, STARTS } from "../games/shengji/game";
+import { ALL } from "../games/shengji/hands";
 import { BOTS as samgongBots, rules as samgong } from "../games/samgong/index";
 import { BOTS as thirteenBots } from "../games/thirteen/bots";
 import { DEFAULT_SETTINGS as thirteenSettings, type Move as ThirteenMove, thirteen } from "../games/thirteen/game";
@@ -32,8 +35,8 @@ interface Entry<S, State, Move, Event, View> {
   slow?: number; // a turn takes this many times as long
 }
 
-const cards = (x: unknown): Card[] | null =>
-  Array.isArray(x) && x.length > 0 && x.length <= 20 && x.every((c) => Number.isInteger(c) && c >= 0 && c < 54) && new Set(x).size === x.length ? (x as Card[]) : null;
+const cards = (x: unknown, pack = 54, most = 20): Card[] | null =>
+  Array.isArray(x) && x.length > 0 && x.length <= most && x.every((c) => Number.isInteger(c) && c >= 0 && c < pack) && new Set(x).size === x.length ? (x as Card[]) : null;
 const whole = (x: unknown): x is number => typeof x === "number" && Number.isSafeInteger(x) && x >= 0;
 const either = [true, false];
 const missing = (all: readonly unknown[]): number[] => all.flatMap((x, i) => (x === null ? [i] : []));
@@ -68,7 +71,7 @@ const all = {
     readMove(x: Record<string, unknown>): ThirteenMove | null {
       if (x.t === "special") return { t: "special" };
       if (x.t !== "set" || !Array.isArray(x.rows) || x.rows.length !== 3) return null;
-      const rows = x.rows.map(cards);
+      const rows = x.rows.map((r) => cards(r));
       return rows.some((r) => !r) ? null : { t: "set", rows: rows as Rows };
     },
     waiting: (s: { laid: unknown[] }) => missing(s.laid),
@@ -87,6 +90,14 @@ const all = {
       return x.t === "set" && low?.length === 2 && high?.length === 2 ? { t: "set", low: [low[0]!, low[1]!], high: [high[0]!, high[1]!] } : null;
     },
     waiting: (s: PaigowState) => (s.phase === "over" ? [] : s.phase === "set" ? missing(s.sets) : missing(s.bets).filter((i) => i !== s.banker)),
+  },
+  shengji: {
+    rules: shengji, bots: shengjiBots, settings: { ...shengjiSettings }, options: { from: STARTS, noTrump: either, stops: either }, slow: 2,
+    readMove(x: Record<string, unknown>): ShengjiMove | null {
+      if (x.t === "wait") return { t: "wait" };
+      const c = cards(x.cards, ALL, 25);
+      return c && (x.t === "call" || x.t === "bury" || x.t === "play") ? { t: x.t, cards: c } : null;
+    },
   },
 };
 

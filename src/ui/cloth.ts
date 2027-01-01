@@ -11,6 +11,7 @@ export const CLOTH: Record<string, string> = {
   holdem: "#47389a",
   niuniu: "#875a10",
   paigow: "#8f2233",
+  shengji: "#1c6670",
 };
 
 // The room round a table: its cloth, in the dark.

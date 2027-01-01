@@ -7,6 +7,7 @@ import type { Settings as DouDizhu } from "@allin/shared/games/doudizhu/game";
 import { BLINDS } from "@allin/shared/games/holdem/game";
 import { BASES as PAIGOW_BASES } from "@allin/shared/games/paigow/game";
 import { DEFAULT_SETTINGS as THIRTEEN_USUAL, type Settings as Thirteen } from "@allin/shared/games/thirteen/game";
+import { type Settings as ShengJi, STARTS } from "@allin/shared/games/shengji/game";
 import type { GameId, Settings } from "@allin/shared/online/games";
 import { useWords, type Word } from "../i18n";
 import { amount } from "../ui/amount";
@@ -98,7 +99,18 @@ export function PaiGowRules({ value: v, onChange }: Props<{ small: boolean; base
   );
 }
 
-const RULES = { bigtwo: BigTwoRules, doudizhu: DouDizhuRules, thirteen: ThirteenRules, samgong: BankRules, holdem: HoldemRules, niuniu: BankRules, paigow: PaiGowRules };
+export function ShengJiRules({ value: v, onChange }: Props<ShengJi>) {
+  const t = useWords();
+  return (
+    <>
+      <Choice label={t("fromRule")} note={t("fromNote")} value={String(v.from)} options={STARTS.map((n) => [String(n), String(n + 2)] as const)} onChange={(n) => onChange({ from: Number(n) })} />
+      <OnOff label={t("noTrumpRule")} note={t("noTrumpNote")} value={v.noTrump} onChange={(noTrump) => onChange({ noTrump })} />
+      <OnOff label={t("stopsRule")} note={t("stopsNote")} value={v.stops} onChange={(stops) => onChange({ stops })} />
+    </>
+  );
+}
+
+const RULES = { bigtwo: BigTwoRules, doudizhu: DouDizhuRules, thirteen: ThirteenRules, samgong: BankRules, holdem: HoldemRules, niuniu: BankRules, paigow: PaiGowRules, shengji: ShengJiRules };
 
 export function HouseRules({ game, value, onChange }: { game: GameId; value: Settings; onChange: (s: Settings) => void }) {
   const Rules = RULES[game] as unknown as (p: Props<Settings>) => ReactNode;

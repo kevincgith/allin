@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { type ComponentType, createElement } from "react";
 import { CardBack, CardFace } from "./PlayingCard";
 import { TileBack, TileFace } from "./Tile";
 import { CARD_RATIO } from "../table/place";
@@ -13,4 +13,6 @@ export interface CardSet {
   Back: ComponentType;
 }
 export const PLAYING: CardSet = { id: "paper", ratio: CARD_RATIO, Face: CardFace, Back: CardBack };
+// Two packs together: a card and its double look the same.
+export const TWO_PACKS: CardSet = { ...PLAYING, Face: ({ card }) => createElement(CardFace, { card: card % 54 }) };
 export const TILE_SET: CardSet = { id: "bone", ratio: TILE_RATIO, Face: TileFace, Back: TileBack };

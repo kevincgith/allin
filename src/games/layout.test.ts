@@ -21,6 +21,9 @@ import { layoutTable as layoutBank, OPEN } from "./banking/layout";
 import { layoutTable as layoutThirteen } from "./thirteen/layout";
 import { layoutTable as layoutDouDizhu } from "./doudizhu/layout";
 import { layoutTable } from "./bigtwo/layout";
+import { BOTS as SJ } from "@allin/shared/games/shengji/bots";
+import { DEFAULT_SETTINGS as SHENGJI, shengji, trumpOf } from "@allin/shared/games/shengji/game";
+import { layoutTable as layoutShengJi } from "./shengji/layout";
 import { roomAbove } from "../table/room";
 
 const SCREENS = { "iPhone SE": [375, 647], "iPhone 15": [393, 759], "Pro Max": [430, 839], "small Android": [360, 640], sideways: [724, 372], iPad: [820, 1180], laptop: [1280, 720] } as const;
@@ -205,4 +208,30 @@ it("asks a fair last question in \u724c\u4e5d's lesson: the best single hand isn
   const [best, next] = chances(mine, false);
   expect(strength(...best!.split.high)).toBeLessThan(Math.max(...splits(mine).map((s) => strength(...s.high))));
   expect(best!.win - best!.lose).toBeGreaterThan(next!.win - next!.lose + 0.1);
+});
+
+it("fits \u5347\u7d1a on every screen, with the kitty in hand and every trick in view", () => {
+  const random = seededRandom(3);
+  let { state } = shengji.start(SHENGJI, random);
+  while (shengji.toAct(state) !== null) {
+    const seat = state.turn;
+    const v = shengji.viewFor(state, seat);
+    const trick = state.turns.slice(state.round);
+    if (v.phase !== "deal")
+      for (const [name, [W, H]] of Object.entries({ ...SCREENS, "first iPhone SE": [320, 568] as const, "its side": [568, 320] as const })) {
+        const t = layoutShengJi(v, W, H, trumpOf(v), { trick, swept: null, fresh: 0, picked: [] });
+        expect(new Set(t.cards.map((c) => c.id)).size, name).toBe(t.cards.length);
+        const mine = t.cards.filter((c) => c.tap);
+        expect(mine).toHaveLength(v.cards.length);
+        for (const c of mine) expect(c.x - c.w / 2 >= 0 && c.x + c.w / 2 <= W && c.y + c.w * 0.7 <= H && c.y - c.w * 0.7 > t.controls, name).toBe(true);
+        for (const y of new Set(mine.map((c) => c.y))) {
+          const xs = mine.filter((c) => c.y === y).map((c) => c.x);
+          for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, name).toBeGreaterThan(27);
+        }
+        for (const c of t.cards.filter((c) => c.id.startsWith("c") && !c.tap && c.card !== null)) expect(c.x - c.w / 2 >= 0 && c.x + c.w / 2 <= W && c.y - c.w * 0.7 >= 0 && c.y + c.w * 0.7 <= t.controls - 105, name).toBe(true);
+      }
+    const r = shengji.play(state, seat, SJ.normal(v, random), random);
+    if (!r.ok) throw new Error(r.why);
+    state = r.state;
+  }
 });
