@@ -194,7 +194,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         onMenu={() => setMenu(true)}
         tool={(playing || burying) && chosen.length > must.length && <button className="round" onClick={() => choose([...must])} aria-label={t("clear")}><Icon name="close" /></button>}
         away={!mine || (v.phase === "deal" && !options.length)}
-        buttonsClass={v.phase === "deal" ? "sj-calls" : ""}
+        buttonsClass={v.phase === "deal" ? "sj-calls" : r || v.phase === "bury" ? "" : "stay"}
         buttons={
           v.phase === "deal" ? (
             <>

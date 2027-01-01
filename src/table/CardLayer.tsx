@@ -51,13 +51,15 @@ const TableCard = memo(function TableCard({ p, size, ms, set }: { p: PlacedCard;
     el.animate([{ transform: transform({ ...p.from, angle: p.from.angle + spin }, size, ratio) }, { transform: transform(p, size, ratio) }], { duration: ms, delay, easing: EASE, fill: "backwards" });
     carry(el, ms, delay);
   }, [arrival]);
-  // Later on, a long way to go is a throw too.
+  // Later on, a long way to go is a throw too, over the buttons on its way.
   const at = useRef({ x: p.x, y: p.y });
   useLayoutEffect(() => {
     const far = Math.hypot(p.x - at.current.x, p.y - at.current.y) > size * 1.2;
     at.current = { x: p.x, y: p.y };
-    if (far && ms) carry(ref.current!, ms, 0);
-  }, [p.x, p.y, size, ms]);
+    if (!far || !ms) return;
+    carry(ref.current!, ms, 0);
+    ref.current!.animate([{ zIndex: 500 + p.z }, { zIndex: 500 + p.z }], ms * 0.8);
+  }, [p.x, p.y, p.z, size, ms]);
   const move = p.tap ? `transform ${Math.min(ms, 200)}ms ${SPRING}` : `transform ${ms}ms ${EASE}`;
   return (
     <div

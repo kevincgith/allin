@@ -330,6 +330,7 @@ section > h2 { margin-bottom: 12px; }
    the left, going along in green, the big move in gold under the thumb. */
 .buttons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 9px; pointer-events: auto; transition: opacity var(--mid), transform var(--mid) var(--press); }
 .buttons.away-now { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.buttons.stay.away-now { opacity: 0.75; transform: none; }
 .buttons .no { background: #b5303a; color: #fff; }
 .buttons .yes { background: #1f7f4e; color: #fff; }
 .buttons .no, .buttons .yes { background-image: linear-gradient(rgb(255 255 255 / 0.16), transparent 55%); }
@@ -602,14 +603,14 @@ section > h2 { margin-bottom: 12px; }
 .status .quick { justify-content: flex-start; margin: -2px -10px -2px 0 !important; padding-right: 10px; }
 .status .quick button { min-width: 72px; max-width: 168px; padding: 0 13px; color: #fff; font-size: var(--text-s); line-height: 1.2; }
 /* Every kind of hand, always in the same place. */
-.kinds { position: relative; display: flex; gap: 2px; margin: 0 auto 4px !important; padding: 0; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; pointer-events: auto; border-radius: var(--corner-m); }
-.controls > .kinds { margin: 0 -8px 4px !important; }
+.kinds { position: relative; display: flex; gap: 2px; margin: 0 auto 4px !important; padding: 3px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; pointer-events: auto; border-radius: var(--corner-m); background: linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.3)); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.5), 0 1px 0 rgb(255 255 255 / 0.1); }
+.controls > .kinds { margin: 0 -5px 4px !important; }
 @media (min-width: 536px) { .controls > .kinds { margin: 0 auto 4px !important; } }
 .kinds::-webkit-scrollbar { display: none; }
 @media (max-height: 480px) { .controls > * { max-width: 600px; } }
-.kinds button { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); flex: 1 0 44px; width: 44px; min-height: 44px; padding: 0 1px; border-radius: 8px; background: var(--deep); color: #fff; font-size: 11px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; transition: background var(--mid), color var(--mid); }
+.kinds button { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); flex: 1 0 44px; width: 44px; min-height: 44px; padding: 0 1px; border-radius: 8px; background: var(--deep); color: #fff; font-size: 11px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em; transition: background var(--mid), color var(--mid); }
 .kinds:lang(zh) button { font-size: 13px; }
-.kinds button:disabled { opacity: 1; box-shadow: none; background: rgb(0 0 0 / 0.22); color: rgb(255 255 255 / 0.38); }
+.kinds button:disabled { opacity: 1; box-shadow: none; background: none; color: rgb(255 255 255 / 0.5); }
 .kinds .on { background: var(--yellow); color: #251a00; }
 .status .kinds { flex: 1; min-width: 0; margin: -2px 0 !important; }
 .status > .says:has(.kinds) { display: flex; }

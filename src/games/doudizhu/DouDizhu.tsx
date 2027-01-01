@@ -174,7 +174,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         onMenu={() => setMenu(true)}
         tool={chosen.length > 0 && <button className="round" onClick={() => setPicked([])} aria-label={t("clear")}><Icon name="close" /></button>}
         away={!mine}
-        buttonsClass={bidding ? "bids" : ""}
+        buttonsClass={bidding ? "bids" : v.result ? "" : "stay"}
         buttons={
           bidding ? (
             <>

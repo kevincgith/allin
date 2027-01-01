@@ -162,6 +162,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         onMenu={() => setMenu(true)}
         tool={<button className="round" onClick={() => prefs.set({ sort: p.sort === "rank" ? "suit" : "rank" })} aria-label={t("sort")}><Icon name="sort" /></button>}
         away={!mine}
+        buttonsClass={r ? "" : "stay"}
         buttons={
           <>
             {(v.top || !mine) && <button className={`no${stuck ? " urge" : ""}`} disabled={!mine || !v.top} onClick={() => act({ t: "pass" })}><Icon name="close" />{t("pass")}</button>}

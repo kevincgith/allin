@@ -216,7 +216,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
           return (
             <div key={`t${v.hand}-${i}`}>
               <div key={text} className={`hand-tag${me.hands.length < 3 ? " big" : ""}${(o && o.won > 0) || isBlackjack(hand) ? " good" : ""}`} style={{ left: h.x, top: h.y - h.high / 2 - 18, animationDelay: `${o ? 0 : (hand.cards.length > 2 || hand.split ? 0.35 : 0.65) * pace()}s`, animationFillMode: "backwards" }}>{text}</div>
-              {o && o.won !== 0 ? (
+              {o && o.won !== 0 ? me.hands.length > 1 && ( // (one hand's is in the status line)
                 <div className={`score-tag${o.won > 0 ? " up" : ""}`} style={{ left: h.x, top: foot(h) + 2 }}><Count n={o.won} from={0} signed /></div>
               ) : (
                 <Bet n={hand.bet} at={{ x: h.x, y: foot(h) + 17 }} from={table.mine} />
