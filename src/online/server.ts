@@ -6,7 +6,7 @@ const LIVE = true;
 export const ONLINE_OPEN = LIVE || import.meta.env.DEV;
 
 // Games the server hasn't been updated with yet: a room doesn't offer them.
-export const NOT_YET: readonly string[] = import.meta.env.DEV ? [] : ["paigow"];
+export const NOT_YET: readonly string[] = [];
 
 export type Asked = { code: string } | { error: "tooFast" | "gone" | "offline" };
 
