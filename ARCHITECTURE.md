@@ -185,6 +185,9 @@ of its own, or it inherits how the last one closed.
 
 ## Lobby
 
+The last game played is the hero; the rest are little tables (`.little-table`) in two parts, by `chips` in the registry.
+A table's wood, brass and name plates are `--wood`, `--brass` and `--plate` at the head of `app.css`.
+
 `src/games/registry.ts` lists the games: id, names, status and how to load the screen. The lobby draws
 that list; each game's code is downloaded only when opened. Addresses are `#/`, `#/<game id>`,
 so the back button, links and (later) invitations such as `#/bigtwo/ABCD` work.

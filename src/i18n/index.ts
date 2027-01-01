@@ -44,6 +44,8 @@ const WORDS = {
   handsWon: ["Won", "勝率"],
   streak: ["Win streak", "連勝"],
   bestStreak: ["Best streak", "最長連勝"],
+  forCards: ["Card play", "鬥牌"],
+  forChips: ["Play for chips", "籌碼遊戲"],
   withFriends: ["Play with friends", "與朋友同玩"],
   withFriendsAbout: ["Online, at your own table", "網上開枱，邀請朋友"],
   yourName: ["Your name", "你的名稱"],

@@ -4,12 +4,12 @@ import { useLayoutEffect } from "react";
 // any panel over it. White reads on all of them.
 export const CLOTH: Record<string, string> = {
   bigtwo: "#136b4a",
-  doudizhu: "#b0401a",
+  doudizhu: "#9f3a1b",
   thirteen: "#1f5aa6",
   samgong: "#7d2a63",
-  blackjack: "#46536a",
+  blackjack: "#3d4f6b",
   holdem: "#47389a",
-  niuniu: "#875a10",
+  niuniu: "#41601f",
   paigow: "#8f2233",
   shengji: "#1c6670",
 };

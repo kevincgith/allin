@@ -99,15 +99,21 @@ function Games({ lang, onLang }: Props) {
         )}
         <Stats onOpen={() => setPanel("record")} />
         <KeepIt />
-        <nav className="games">
-          {GAMES.filter((g) => g !== first).map((g) => (
-            <a key={g.id} className="game" style={{ "--cloth": CLOTH[g.id] } as CSSProperties} {...link(g)}>
-              <h2>{t(g.name)}</h2>
-              <p>{t(g.about)}</p>
-              <Art game={g} />
-            </a>
-          ))}
-        </nav>
+        {([["forCards", false], ["forChips", true]] as const).map(([word, chips]) => {
+          const games = GAMES.filter((g) => g !== first && !!g.chips === chips);
+          return (
+            <nav key={word} className="games" aria-label={t(word)} style={{ "--across": games.length === 4 ? 4 : 3 } as CSSProperties}>
+              <h2>{t(word)}</h2>
+              {games.map((g) => (
+                <a key={g.id} className="game" style={{ "--cloth": CLOTH[g.id] } as CSSProperties} {...link(g)}>
+                  <div className="little-table"><Art game={g} /></div>
+                  <h3>{t(g.name)}</h3>
+                  <p>{t(g.about)}</p>
+                </a>
+              ))}
+            </nav>
+          );
+        })}
       </div>
       {panel === "settings" && <SettingsPanel lang={lang} onLang={onLang} onClose={shut} />}
       {panel === "chips" && <TopUp onClose={shut} />}
