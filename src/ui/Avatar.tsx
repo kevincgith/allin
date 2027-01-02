@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { pace } from "../settings";
 
 // The players, drawn for this game: head and shoulders in a 100 by 100 frame,
 // in a few flat shapes that still read at the size of a thumbnail.
@@ -14,14 +15,21 @@ const Head = ({ skin, shade }: { skin: string; shade: string }) => (
 );
 const line = { fill: "none", stroke: INK, strokeLinecap: "round" } as const;
 
-export type Mood = "glad" | "sad" | undefined;
+export type Mood = "glad" | "sad" | "shocked" | undefined;
 
-// Eyes shut with laughter, cast down, or as they usually are.
+// Eyes shut with laughter, cast down, wide open, or as they usually are: those
+// blink, and look about when it's their turn.
 const Eyes = ({ mood, lashes = false }: { mood: Mood; lashes?: boolean }) =>
   mood === "glad" ? <path d="M36 51q5-7 10 0M54 51q5-7 10 0" {...line} strokeWidth="2.8" />
   : mood === "sad" ? <path d="M36 48q5 5.5 10 1M54 49q5 4.5 10-1M35 42l9-3.5M65 42l-9-3.5" {...line} strokeWidth="2.5" />
-  : (
+  : mood === "shocked" ? (
     <g fill={INK}>
+      <g fill="#fff" stroke={INK} strokeWidth="1.5"><circle cx="41" cy="48.5" r="6" /><circle cx="59" cy="48.5" r="6" /></g>
+      <circle cx="41" cy="48.5" r="2.4" /><circle cx="59" cy="48.5" r="2.4" />
+      <path d="M35 39q5-4 10-1.5M65 39q-5-4-10-1.500" {...line} strokeWidth="2.4" />
+    </g>
+  ) : (
+    <g className="eyes" fill={INK}>
       <ellipse cx="41" cy="49" rx="3" ry="3.7" />
       <ellipse cx="59" cy="49" rx="3" ry="3.7" />
       <g fill="#fff"><circle cx="42.1" cy="47.6" r="1.1" /><circle cx="60.1" cy="47.6" r="1.1" /></g>
@@ -32,6 +40,7 @@ const Eyes = ({ mood, lashes = false }: { mood: Mood; lashes?: boolean }) =>
 const Mouth = ({ mood, children }: { mood: Mood; children: ReactNode }) =>
   mood === "glad" ? <><path d="M40 59.5q10 2.5 20 0-1.5 10.5-10 10.5t-10-10.5z" fill="#7a1f22" /><path d="M42 60.400q8 1.6 16 0l-.8 2.800q-7.2 1.2-14.4 0z" fill="#fff" /></>
   : mood === "sad" ? <path d="M43 65.5q7-5.5 14 0" {...line} strokeWidth="2.5" />
+  : mood === "shocked" ? <ellipse cx="50" cy="65" rx="4.6" ry="5.6" fill="#7a1f22" stroke={INK} strokeWidth="1.6" />
   : children;
 const nose = <path d="M50 52q2.5 4-.5 5.5" {...line} strokeWidth="1.6" opacity="0.45" />;
 
@@ -61,7 +70,7 @@ const FACES = {
       <Head skin="#f6d0ab" shade="#e0a981" />
       <path d="M26 47q-6-33 22-35 30-2 27 35-3-4-4-10-19 1-29-10-3 10-12 11-2 5-4 9z" fill="#221a22" />
       <path d="M42 15q16-5 27 12" fill="none" stroke="#5a4a5c" strokeWidth="2.5" strokeLinecap="round" />
-      {mood !== "sad" && <path d="M36 42.5q5-3 9-.8M55 41.7q5-2.2 9 .8" {...line} strokeWidth="2.6" />}
+      {(!mood || mood === "glad") && <path d="M36 42.5q5-3 9-.8M55 41.7q5-2.2 9 .8" {...line} strokeWidth="2.6" />}
       <Eyes mood={mood} />
       {nose}
       <Mouth mood={mood}><path d="M42 61q8 8 16 0-8 2-16 0z" fill="#fff" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" /></Mouth>
@@ -105,8 +114,20 @@ export type Face = keyof typeof FACES;
 
 export const Avatar = ({ face, mood }: { face: Face; mood?: Mood }) => {
   const [light, dark, figure] = FACES[face];
+  const ref = useRef<HTMLSpanElement>(null);
+  // A blink every few seconds, each in their own time. (By a timer: one that
+  // ran all the while in CSS would keep the phone drawing.)
+  useEffect(() => {
+    let timer = 0;
+    const blink = () => {
+      if (pace() && !matchMedia("(prefers-reduced-motion: reduce)").matches) ref.current?.querySelector(".eyes")?.animate([{ scale: "1" }, { scale: "1 0.08" }, { scale: "1" }], 190);
+      timer = window.setTimeout(blink, 2200 + Math.random() * 4200);
+    };
+    timer = window.setTimeout(blink, 600 + Math.random() * 4000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <span className={`avatar${mood ? ` ${mood}` : ""}`} style={{ background: `radial-gradient(circle at 50% 35%, ${light}, ${dark})` }}>
+    <span ref={ref} className={`avatar${mood ? ` ${mood}` : ""}`} style={{ background: `radial-gradient(circle at 50% 35%, ${light}, ${dark})` }}>
       <svg viewBox="10 2 80 80" width="100%" height="100%" aria-hidden="true">{figure(mood)}</svg>
     </span>
   );

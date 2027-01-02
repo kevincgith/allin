@@ -316,6 +316,15 @@ section > h2 { margin-bottom: 12px; }
 .seat { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 400; }
 .seat .avatar { position: absolute; width: var(--seat); height: var(--seat); left: calc(var(--seat) / -2); top: calc(var(--seat) / -2); transition: box-shadow var(--mid); }
 .seat.winner .avatar { box-shadow: 0 0 0 3.5px var(--yellow), 0 0 18px 5px rgb(255 208 74 / 0.45); animation: cheer calc(0.5s * var(--pace, 1)) ease-in-out 3; }
+/* (They blink too: see Avatar.) They look down at their cards and away while
+   they think; jump at a bomb; and hang their heads. */
+.eyes { transform-box: fill-box; transform-origin: center; }
+.acting .eyes { animation: think 3.1s ease-in-out infinite; }
+.avatar svg { display: block; transition: transform 0.35s; }
+.avatar.sad svg { transform: translateY(5%) rotate(-4deg); }
+.avatar.shocked svg { animation: start 0.45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes think { 0%, 100% { translate: 0; } 12%, 42% { translate: 0 2.6px; } 54%, 84% { translate: 3px -2px; } }
+@keyframes start { 40% { transform: translateY(-9%) scale(1.1); } }
 @keyframes cheer { 40% { transform: translateY(-9px) rotate(-5deg); } 70% { transform: translateY(0) rotate(4deg); } }
 .seat.acting .avatar { box-shadow: 0 0 0 3.5px var(--accent), 0 0 18px 5px rgb(255 208 74 / 0.45); animation: breathe 1.3s ease-in-out infinite alternate; }
 @keyframes breathe { to { transform: scale(1.07); } }

@@ -81,6 +81,8 @@ export function GameTable(p: {
   if (p.flash && p.flash.key !== moment.key) setMoment({ key: p.flash.key, deal: p.dealKey, show: p.flash });
   else if (moment.deal !== p.dealKey) setMoment({ ...moment, deal: p.dealKey, show: null });
   const turn = p.turn ?? null;
+  const shock = moment.show && moment.show.by !== undefined && (moment.show.kind === "bomb" || moment.show.kind === "allin") ? moment.show.by : null;
+  const mood = (s: number) => moodOf((p.won || [])[s]) ?? (shock !== null && shock !== s ? "shocked" : undefined);
   const time = useTurnTime(turn, me, p.turnKey ?? "");
   const ring = (s: number, time: TurnTime | null) => time?.seats.includes(s) && <TurnRing key={time.key} time={time} />;
   return (
@@ -104,7 +106,7 @@ export function GameTable(p: {
           {p.seats.map((s, i) => (
             <div key={i} className={`seat${p.won && p.won[others[i]!]! > 0 ? " winner" : ""}${s.acting ? " acting" : ""}${s.dim ? " dim" : ""}`} style={{ left: s.x, top: s.y }}>
               {s.stack !== undefined && s.stack > 0 && <span className={`bankroll${s.x > W * 0.6 ? " left" : ""}`}><Stack n={s.stack} w={W < 360 ? 14 : 18} most={W < 360 ? 1 : 2} /></span>}
-              <Avatar face={s.face} mood={moodOf((p.won || [])[others[i]!])} />
+              <Avatar face={s.face} mood={s.dim ? undefined : mood(others[i]!)} />
               {ring(others[i]!, time)}
               {s.count !== undefined && <b className={`count${s.few ? " few" : ""}`}>{s.count}</b>}
               {s.tag && <span className="tag">{s.tag}</span>}
@@ -119,7 +121,7 @@ export function GameTable(p: {
             {p.above}
             {online && <TurnClock />}
             <div className={`status ${p.tone ?? ""}`}>
-              <span className={`mine-face${turn === me ? " acting" : ""}`}><Avatar face={face(me)} mood={moodOf((p.won || [])[me])} />{ring(me, time)}</span>
+              <span className={`mine-face${turn === me ? " acting" : ""}`}><Avatar face={face(me)} mood={mood(me)} />{ring(me, time)}</span>
               {p.you}
               {tip ? <TipLine key={tip} word={tip} /> : <span className="says">{p.status}</span>}
               {p.tool}

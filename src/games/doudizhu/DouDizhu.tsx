@@ -117,7 +117,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
   const last = v.turns.findLastIndex((x) => x.cards);
   const kind = last < v.round ? null : readings(v.turns[last]!.cards!)[0]!.kind;
   const flash = r && r.deltas[me]! > 0 ? { key: `w${v.deal}`, kind: "win" as const, wait: 500 }
-    : kind && BIG.includes(kind) && { key: `${v.deal}-${last}`, text: t(NAMES[kind]), kind: kind === "bomb" || kind === "rocket" ? "bomb" as const : "call" as const, art: EFFECTS[kind] };
+    : kind && BIG.includes(kind) && { key: `${v.deal}-${last}`, by: v.turns[last]!.seat, text: t(NAMES[kind]), kind: kind === "bomb" || kind === "rocket" ? "bomb" as const : "call" as const, art: EFFECTS[kind] };
   useRecord("doudizhu", r, r?.deltas[me] ?? 0);
   const gone = count([...v.cards, ...v.turns.flatMap((x) => x.cards ?? [])]);
   const left = [...RANKS, t("smallJoker"), t("bigJoker")].map((name, i) => [name, (i > 12 ? 1 : 4) - gone[i]!] as const).reverse();

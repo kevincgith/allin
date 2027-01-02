@@ -220,7 +220,7 @@ function Table({ session, onNewGame }: { session: Session<View, Move, Event>; on
         dealKey={v.hand}
         cards={table.cards}
         size={W && Math.max(table.size, 1)}
-        flash={paid ? (r.deltas[me]! > 0 || grand) && { key: `win${v.hand}`, text: grand ? handName(best!) : signedAmount(r.deltas[me]!), kind: r.deltas[me]! > 0 ? "win" : "call", wait: 350 } : spoke?.t === "act" && spoke.act === "allIn" && { key: `in${v.hand}-${spoke.seat}`, text: t("allIn"), kind: "allin" }}
+        flash={paid ? (r.deltas[me]! > 0 || grand) && { key: `win${v.hand}`, text: grand ? handName(best!) : signedAmount(r.deltas[me]!), kind: r.deltas[me]! > 0 ? "win" : "call", wait: 350 } : spoke?.t === "act" && spoke.act === "allIn" && { key: `in${v.hand}-${spoke.seat}`, text: t("allIn"), kind: "allin", by: spoke.seat }}
         seats={others.map((s) => ({
           ...table.seats[s]!,
           face: face(s),

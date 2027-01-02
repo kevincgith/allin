@@ -10,6 +10,7 @@ export interface MomentInfo {
   key: string;
   kind: "call" | "bomb" | "sweep" | "allin" | "blackjack" | "win";
   text?: string;
+  by?: number | undefined; // whose doing it is: the others are taken aback
   art?: EffectName | undefined; // a picture to go with it
   wait?: number; // ms at medium speed, till what it's about has landed
 }
