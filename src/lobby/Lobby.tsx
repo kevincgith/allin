@@ -7,7 +7,7 @@ import { type GameEntry, GAMES } from "../games/registry";
 import { fetchAhead } from "../games/screens";
 import { type Lang, useWords } from "../i18n";
 import { ONLINE_OPEN } from "../online/server";
-import { visited, wallet } from "../settings";
+import { settings, visited, wallet } from "../settings";
 import { stats } from "../stats";
 import { load, save } from "../store";
 import { Avatar } from "../ui/Avatar";
@@ -18,6 +18,8 @@ import { TopUp } from "../ui/TopUp";
 import { amount } from "../ui/amount";
 import { Icon } from "../ui/ui";
 import { KeepIt, RecordPanel, SettingsPanel } from "./Panels";
+import { Lanterns } from "../ui/Lanterns";
+import { newYear } from "../ui/season";
 import { Welcome } from "./Welcome";
 
 const isText = (x: unknown): x is string => typeof x === "string";
@@ -64,6 +66,9 @@ function Games({ lang, onLang }: Props) {
   const [panel, setPanel] = useState<"settings" | "record" | "chips" | null>(null);
   const shut = () => setPanel(null);
   const { chips } = wallet.use();
+  const [season] = useState(() => newYear(new Date()));
+  const { table } = settings.use();
+  const festive = season !== null || table === "newyear";
   // The game last played has the top of the page.
   const last = load("last", isText);
   const first = GAMES.find((g) => g.id === last) ?? GAMES[0]!;
@@ -72,7 +77,8 @@ function Games({ lang, onLang }: Props) {
   const link = (g: GameEntry) => ({ href: `#/${g.id}`, onClick: () => save("last", g.id) });
   return (
     <main className="lobby">
-      <header className="hero">
+      <header className={`hero${festive ? " festive" : ""}`}>
+        {festive && <Lanterns />}
         <div className="bar">
           <h1>All In</h1>
           <button className="purse" onClick={() => setPanel("chips")} aria-label={`${t("yourChips")}: ${amount(chips)}`}><Chip /><Count n={chips} /><Icon name="add" /></button>
@@ -83,7 +89,7 @@ function Games({ lang, onLang }: Props) {
           <div className="about">
             <div>
               <h2>{t(first.name)}</h2>
-              <p>{t(first.about)}</p>
+              <p>{season === "now" ? t("greeting") : t(first.about)}</p>
             </div>
             <span className="go">{t(load(`${first.id}.game`, (x): x is object => x !== null) ? "resume" : "play")}</span>
           </div>

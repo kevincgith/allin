@@ -35,7 +35,7 @@ export function kept<T extends object>(key: string, start: () => T) {
 // For the whole app.
 const SPEEDS = { slow: 1.5, medium: 1, fast: 0.55, still: 0 };
 export type Speed = keyof typeof SPEEDS;
-export const TABLES = ["walnut", "rosewood", "jade", "midnight"] as const;
+export const TABLES = ["walnut", "rosewood", "jade", "midnight", "newyear"] as const;
 export type TableStyle = (typeof TABLES)[number];
 export const LOOKS = ["king", "beret", "beats", "scarf", "sage", "lion"] as const;
 export type Look = (typeof LOOKS)[number];

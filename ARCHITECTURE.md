@@ -177,7 +177,8 @@ of its own, or it inherits how the last one closed.
 
 - The players' faces are drawn for this game, in `src/ui/Avatar.tsx`; who sits where is in `src/ui/players.ts`. They show how a hand went: `GameTable`'s `won` is what each seat won or lost. They blink, look about on their turn, and gasp at a bomb or an all-in by someone else (a moment's `by`). Nothing they do hints at their cards.
 - Your own character is one of `LOOKS` (`src/settings.ts`), drawn in `Avatar.tsx`. Online, seats keep their own faces: nobody else could see your choice.
-- Table styles (walnut, rosewood, jade, midnight) are sets of CSS variables under `data-table` in `src/app.css`: rail, trim, cloth pattern, card backs. Rails stay dark, as white words sit on them. A new one goes there, in `TABLES` and in the words.
+- Lunar New Year: `src/ui/season.ts` has the dates to 2036, written out because browsers' own lunar calendar is a day off in some years. The lobby hangs lanterns in season, or when the New Year table is chosen.
+- Table styles (walnut, rosewood, jade, midnight, newyear) are sets of CSS variables under `data-table` in `src/app.css`: rail, trim, cloth pattern, card backs. Rails stay dark, as white words sit on them. A new one goes there, in `TABLES` and in the words.
 - Pictures that come with a big play (bomb, rocket, plane, tractor) are in `src/table/Effects.tsx`; a moment names one as `art`.
 - On an iPhone: the Home Screen app needs `height: 100vh` or iOS leaves a bare strip at the bottom; Safari tints its bars from the launch screen, so `index.html` puts that in the table's colour; under 320pt high, a table asks for the phone to be turned upright. Tips stay within two lines.
 - Each game has its own cloth colour, in `src/ui/cloth.ts`: its lobby tile, its table and its buttons all use it. Yellow marks the main button. Pages and panels follow the phone's light or dark setting; tables don't.

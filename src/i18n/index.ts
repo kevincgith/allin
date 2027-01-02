@@ -23,6 +23,8 @@ const WORDS = {
   rosewood: ["Rosewood", "紅木"],
   jade: ["Jade", "翡翠"],
   midnight: ["Midnight", "墨夜"],
+  newyear: ["New Year", "新春"],
+  greeting: ["Happy New Year", "新年快樂"],
   reset: ["Reset chips and record", "重設籌碼及戰績"],
   resetSure: ["Tap again to reset everything", "再點一次確認重設"],
   smallPrint: ["Play chips only. They have no value and can't be bought.", "只限遊戲籌碼，並無價值，亦不可購買。"],
