@@ -9,12 +9,17 @@ export const parseRoute = (hash: string): string[] => hash.replace(/^#?\/?/, "")
 // that; the way back closes. Elsewhere, and with no motion, it just changes.
 function subscribe(tell: () => void): () => void {
   const root = document.documentElement;
+  // (Set on the page only as it changes: it restyles every card there is.)
+  let from: PointerEvent | null = null;
   const pressed = (e: PointerEvent) => {
-    root.style.setProperty("--from-x", `${e.clientX}px`);
-    root.style.setProperty("--from-y", `${e.clientY}px`);
+    from = e;
   };
   const changed = () => {
     if (!("startViewTransition" in document) || !pace() || document.hidden) return tell();
+    if (from) {
+      root.style.setProperty("--from-x", `${from.clientX}px`);
+      root.style.setProperty("--from-y", `${from.clientY}px`);
+    }
     root.dataset.going = parseRoute(location.hash).length ? "in" : "out";
     const going = document.startViewTransition(() => flushSync(tell));
     going.ready.catch(() => {}); // (interrupted: the change itself still happens)

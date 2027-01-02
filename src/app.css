@@ -636,7 +636,7 @@ section > h2 { margin-bottom: 12px; }
 .call.said { z-index: 2; background: var(--yellow); }
 .you-said { position: relative; height: 0; }
 .you-said .call { top: auto; bottom: 6px; left: 50%; }
-.away { position: absolute; top: -40px; transform: translateX(-50%); padding: 1px 9px; border-radius: var(--corner-round); background: #15171c; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+.away { position: absolute; top: -12px; z-index: 1; transform: translateX(-50%); padding: 1px 9px; border-radius: var(--corner-round); background: #15171c; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
 .clock { height: 4px; width: 100%; max-width: 520px; margin: -9px auto 5px !important; border-radius: var(--corner-round); overflow: hidden; }
 .quick + .clock { margin-top: -4px !important; }
 .clock i { display: block; height: 100%; border-radius: var(--corner-round); background: var(--accent); transform-origin: 0 50%; animation: run-out var(--ms) linear both, hurry var(--mid) var(--late) both; }
