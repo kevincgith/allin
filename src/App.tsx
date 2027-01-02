@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { SCREENS } from "./games/screens";
 import { LangContext, type Lang } from "./i18n";
 import { Lobby } from "./lobby/Lobby";
 import { ONLINE_OPEN } from "./online/server";
 import { useRoute } from "./route";
+import { settings } from "./settings";
 import { useCloth } from "./ui/cloth";
 import { Mishap } from "./ui/Mishap";
 import { OutOfChips } from "./ui/TopUp";
@@ -32,6 +33,10 @@ export function App() {
   const [lang, setLang] = useState<Lang>(savedLang);
   const [place = "", which] = useRoute();
   const game = SCREENS.get(place);
+  const { table } = settings.use();
+  useLayoutEffect(() => {
+    document.documentElement.dataset.table = table;
+  }, [table]);
   const home = !game && place !== "online" && place !== "t";
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-HK" : "en";

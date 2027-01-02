@@ -1,3 +1,4 @@
+import { TableStyles } from "./TableStyles";
 import { type ReactNode, useState } from "react";
 import { useWords } from "../i18n";
 import { useOnline } from "../online/context";
@@ -41,6 +42,7 @@ export function GameMenu({ how, level, onLevel, extra, rules, onNewGame, onLesso
       </div>
       {online && <Invite code={online.table.code} />}
       {!online && level && onLevel && <Choice label={t("level")} value={level} options={(["easy", "normal", "strong"] as const).map((l) => [l, t(l)] as const)} onChange={onLevel} />}
+      <TableStyles />
       <Choice label={t("speed")} value={s.speed} options={(["slow", "medium", "fast", "still"] as const).map((v) => [v, t(v)] as const)} onChange={(speed) => settings.set({ speed })} />
       <OnOff label={t("sound")} value={s.sound} onChange={(sound) => settings.set({ sound })} />
       <OnOff label={t("tips")} note={t("tipsNote")} value={showTips} onChange={(on) => tips.set({ on, seen: "" })} />

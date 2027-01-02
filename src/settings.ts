@@ -35,9 +35,12 @@ export function kept<T extends object>(key: string, start: () => T) {
 // For the whole app.
 const SPEEDS = { slow: 1.5, medium: 1, fast: 0.55, still: 0 };
 export type Speed = keyof typeof SPEEDS;
+export const TABLES = ["walnut", "rosewood", "jade", "midnight"] as const;
+export type TableStyle = (typeof TABLES)[number];
 export const settings = kept("settings", () => ({
   speed: (matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "medium") as Speed,
   sound: true,
+  table: "walnut" as TableStyle,
 }));
 // What every pause and movement is multiplied by: 0 for no motion.
 export const pace = (): number => SPEEDS[settings.get().speed] ?? 1;

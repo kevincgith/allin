@@ -6,6 +6,7 @@ import { settings, wallet } from "../settings";
 import { EMPTY, stats } from "../stats";
 import { CLOTH } from "../ui/cloth";
 import { Icon, OnOff, Choice, Sheet } from "../ui/ui";
+import { TableStyles } from "../ui/TableStyles";
 import { tips } from "../ui/tips";
 
 // The app's own settings, from the lobby.
@@ -17,6 +18,7 @@ export function SettingsPanel({ lang, onLang, onClose }: { lang: Lang; onLang: (
   return (
     <Sheet title={t("settings")} onClose={onClose}>
       <Choice label={t("language")} value={lang} options={[["en", "English"], ["zh", "中文"]]} onChange={onLang} />
+      <TableStyles />
       <Choice label={t("speed")} value={s.speed} options={(["slow", "medium", "fast", "still"] as const).map((v) => [v, t(v)] as const)} onChange={(speed) => settings.set({ speed })} />
       <OnOff label={t("sound")} value={s.sound} onChange={(sound) => settings.set({ sound })} />
       <OnOff label={t("tips")} note={t("tipsNote")} value={showTips} onChange={(on) => tips.set({ on, seen: "" })} />

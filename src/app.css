@@ -31,8 +31,6 @@
   --bar: var(--cloth);
   --yellow: #ffd04a;
   --red: #c9202e;
-  --brass: #c9994f;
-  --wood: repeating-linear-gradient(91deg, rgb(0 0 0 / 0.07) 0 2px, transparent 2px 7px, rgb(255 220 170 / 0.04) 7px 9px, transparent 9px 16px), linear-gradient(#6b452a, #472b19 45%, #55351f);
   --plate: linear-gradient(#30343d, #15171c);
   --press: cubic-bezier(.3, 1.6, .5, 1);
   /* The only sizes of text, corners and times there are (but for a shout). */
@@ -40,9 +38,14 @@
   --corner-s: 10px; --corner-m: 14px; --corner-l: 20px; --corner-xl: 26px; --corner-round: 99px;
   --fast: 0.12s; --mid: 0.25s; --slow: 0.38s;
   /* Light from a lamp over the middle, the edges in shade, on felt. */
-  --felt: radial-gradient(75% 48% at 50% 36%, rgb(255 250 225 / 0.2), transparent), radial-gradient(110% 75% at 50% 42%, transparent 35%, rgb(0 0 0 / 0.5)), url(./ui/felt.png) 0 0 / 128px;
+  --felt: radial-gradient(75% 48% at 50% 36%, rgb(255 250 225 / 0.2), transparent), radial-gradient(110% 75% at 50% 42%, transparent 35%, rgb(0 0 0 / 0.5)), var(--motif), url(./ui/felt.png) 0 0 / 128px;
   color-scheme: light dark;
 }
+/* The tables to choose from. (Dark rails all: there are words on them.) */
+:root, [data-table="walnut"] { --brass: #c9994f; --wood: repeating-linear-gradient(91deg, rgb(0 0 0 / 0.07) 0 2px, transparent 2px 7px, rgb(255 220 170 / 0.04) 7px 9px, transparent 9px 16px), linear-gradient(#6b452a, #472b19 45%, #55351f); --motif: linear-gradient(transparent, transparent); --back: #7c1626; --back-line: #d9a441; --back-pip: #f3d489; --rim: #553420; --rim-light: #7a5233; --rim-dark: #24150c; }
+[data-table="rosewood"] { --wood: repeating-linear-gradient(91deg, rgb(0 0 0 / 0.09) 0 2px, transparent 2px 7px, rgb(255 200 160 / 0.05) 7px 9px, transparent 9px 16px), linear-gradient(#7d2a22, #4a1512 45%, #641f19); --brass: #e0b04e; --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23fff' stroke-opacity='.085' stroke-width='1.3'%3E%3Cpath d='M0 0h44v44H0zM11 11h22v22H11zM22 0v11M22 33v11M0 22h11M33 22h11'/%3E%3C/svg%3E"); --back: #0e5040; --back-line: #d9b35a; --back-pip: #f6e2a4; --rim: #5f1c17; --rim-light: #8d3a30; --rim-dark: #270a08; }
+[data-table="jade"] { --wood: radial-gradient(60% 30% at 20% 30%, rgb(160 230 200 / 0.2), transparent), radial-gradient(50% 40% at 80% 70%, rgb(150 220 190 / 0.16), transparent), linear-gradient(115deg, transparent 30%, rgb(190 240 215 / 0.14) 33%, transparent 37%, transparent 62%, rgb(190 240 215 / 0.1) 64%, transparent 69%), linear-gradient(#24594a, #12372d 45%, #1c4a3d); --brass: #e6cf8f; --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' fill='none' stroke='%23fff' stroke-opacity='.085' stroke-width='1.3'%3E%3Ccircle cx='0' cy='24' r='22'/%3E%3Ccircle cx='0' cy='24' r='15'/%3E%3Ccircle cx='0' cy='24' r='8'/%3E%3Ccircle cx='48' cy='24' r='22'/%3E%3Ccircle cx='48' cy='24' r='15'/%3E%3Ccircle cx='48' cy='24' r='8'/%3E%3Ccircle cx='24' cy='36' r='22'/%3E%3Ccircle cx='24' cy='36' r='15'/%3E%3Ccircle cx='24' cy='36' r='8'/%3E%3C/svg%3E"); --back: #15636b; --back-line: #e6cf8f; --back-pip: #fbf0c8; --rim: #184437; --rim-light: #3a7a66; --rim-dark: #081f19; }
+[data-table="midnight"] { --wood: linear-gradient(100deg, transparent 20%, rgb(190 205 255 / 0.13) 32%, transparent 44%, transparent 66%, rgb(190 205 255 / 0.09) 76%, transparent 86%), linear-gradient(#2c3040, #12141c 45%, #1f2230); --brass: #b9c2d6; --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' fill='none' stroke='%23fff' stroke-opacity='.085' stroke-width='1.3'%3E%3Cpath d='M17 0l17 17-17 17L0 17z'/%3E%3Ccircle cx='17' cy='17' r='1.6'/%3E%3Ccircle cx='0' cy='0' r='1.6'/%3E%3Ccircle cx='34' cy='0' r='1.6'/%3E%3Ccircle cx='0' cy='34' r='1.6'/%3E%3Ccircle cx='34' cy='34' r='1.6'/%3E%3C/svg%3E"); --back: #1b2450; --back-line: #b9c2d6; --back-pip: #eef2fb; --rim: #1b1e2a; --rim-light: #4a5066; --rim-dark: #08090d; }
 .table, .hero, .little-table {
   --ink: #fff;
   --muted: rgb(255 255 255 / 0.8);
@@ -125,7 +128,7 @@ button:disabled { opacity: 0.38; cursor: default; transform: none !important; }
 
 /* ---- Lobby: the last game across the top, the rest as tiles */
 .lobby { min-height: 100dvh; }
-.hero { position: relative; padding: calc(env(safe-area-inset-top) + 10px) 20px 20px; border-radius: 0 0 50% 50% / 0 0 24px 24px; background: radial-gradient(70% 55% at 50% 48%, rgb(255 250 225 / 0.24), transparent), linear-gradient(transparent 60%, rgb(0 0 0 / 0.22)), url(./ui/felt.png) 0 0 / 128px, var(--cloth); box-shadow: 0 2px 0 var(--brass), 0 4px 0 #24150c, 0 13px 0 #553420, 0 14px 0 #7a5233, 0 15px 0 #24150c, 0 22px 24px rgb(0 0 0 / 0.3); }
+.hero { position: relative; padding: calc(env(safe-area-inset-top) + 10px) 20px 20px; border-radius: 0 0 50% 50% / 0 0 24px 24px; background: radial-gradient(70% 55% at 50% 48%, rgb(255 250 225 / 0.24), transparent), linear-gradient(transparent 60%, rgb(0 0 0 / 0.22)), url(./ui/felt.png) 0 0 / 128px, var(--cloth); box-shadow: 0 2px 0 var(--brass), 0 4px 0 var(--rim-dark), 0 13px 0 var(--rim), 0 14px 0 var(--rim-light), 0 15px 0 var(--rim-dark), 0 22px 24px rgb(0 0 0 / 0.3); }
 .hero > * { max-width: 620px; margin: 0 auto; }
 .bar { display: flex; align-items: center; gap: 10px; }
 .bar h1 { flex: 1; font-size: var(--text-xxxl); line-height: 44px; font-weight: 800; letter-spacing: -0.02em; }
@@ -164,7 +167,7 @@ button:disabled { opacity: 0.38; cursor: default; transform: none !important; }
 .game p { margin: 2px 4px 0; font-size: var(--text-s); line-height: 1.3; color: var(--muted); }
 /* Each is a table of its own, seen from above: rail, brass, cloth and cards. */
 .little-table { position: relative; padding: 7px; border-radius: 30px; background: var(--wood); box-shadow: inset 0 1px 0 rgb(255 226 184 / 0.45), inset 0 -1px 0 rgb(0 0 0 / 0.4), 0 3px 8px rgb(0 0 0 / 0.28); }
-.little-table .art { --w: 58px; height: 104px; overflow: hidden; border-radius: 23px; background: radial-gradient(75% 75% at 50% 40%, rgb(255 250 225 / 0.22), transparent), radial-gradient(100% 100% at 50% 45%, transparent 50%, rgb(0 0 0 / 0.3)), url(./ui/felt.png) 0 0 / 128px, var(--cloth); box-shadow: 0 0 0 1.5px var(--brass); }
+.little-table .art { --w: 58px; height: 104px; overflow: hidden; border-radius: 23px; background: radial-gradient(75% 75% at 50% 40%, rgb(255 250 225 / 0.22), transparent), radial-gradient(100% 100% at 50% 45%, transparent 50%, rgb(0 0 0 / 0.3)), var(--motif), url(./ui/felt.png) 0 0 / 128px, var(--cloth); box-shadow: 0 0 0 1.5px var(--brass); }
 .little-table .art span { top: 22px; }
 
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; margin: 12px 0 0; padding: 12px 6px; border-radius: var(--corner-l); background: var(--surface); color: var(--ink); text-align: center; transition: transform var(--fast); }
@@ -382,6 +385,12 @@ section > h2 { margin-bottom: 12px; }
 .choice + .choice { border-top: 1px solid var(--line); }
 .choice-label { margin-bottom: 7px; font-size: var(--text-m); font-weight: 600; }
 .choice-label small { display: block; }
+.styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.styles button { display: grid; gap: 6px; justify-items: stretch; min-width: 0; padding: 5px 5px 7px; border-radius: 18px; background: none; box-shadow: none; color: var(--muted); font-size: var(--text-s); font-weight: 600; }
+.styles [aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--accent); }
+.styles .little-table { display: block; padding: 5px; border-radius: 15px; }
+.styles .art { --w: 27px; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 10px; }
+.styles .art > span { width: 27px; margin: 0 -4px; transform: rotate(calc(var(--i) * 18deg)); position: static; }
 .segments { display: flex; padding: 3px; gap: 3px; border-radius: var(--corner-m); background: var(--fill); }
 .segments button { flex: 1; min-height: 44px; padding: 0 4px; border-radius: var(--corner-s); background: none; box-shadow: none; font-size: var(--text-s); font-weight: 600; color: var(--muted); }
 .segments .on { background: var(--knob); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
