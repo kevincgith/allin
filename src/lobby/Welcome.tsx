@@ -21,7 +21,8 @@ export function Welcome({ onSwitchLang, onDone }: { onSwitchLang: () => void; on
         <li><b>2</b>{t("welcome2")}</li>
         <li><b><Icon name="hint" /></b>{t("welcome3")}</li>
       </ol>
-      <a className="go gold" href="#/bigtwo" onClick={onDone}>{t("dealMeIn")}</a>
+      {/* (Done once the table has opened, or the lobby would show on the way.) */}
+      <a className="go gold" href="#/bigtwo" onClick={() => setTimeout(onDone, 600)}>{t("dealMeIn")}</a>
       <button className="plain" onClick={onDone}>{t("seeGames")}</button>
     </main>
   );

@@ -18,6 +18,8 @@ function subscribe(tell: () => void): () => void {
     root.dataset.going = parseRoute(location.hash).length ? "in" : "out";
     const going = document.startViewTransition(() => flushSync(tell));
     going.ready.catch(() => {}); // (interrupted: the change itself still happens)
+    // A phone too busy to finish it would be left with an empty page.
+    setTimeout(() => going.skipTransition(), 1500);
   };
   addEventListener("pointerdown", pressed, { capture: true, passive: true });
   addEventListener("hashchange", changed);

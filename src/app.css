@@ -56,6 +56,9 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+/* On the Home Screen iOS leaves the clock's height out of 100%, and a bare strip
+   along the bottom; 100vh is the whole screen. */
+@media (display-mode: standalone) { html, body { height: 100vh; } }
 body {
   margin: 0;
   background: var(--page);
@@ -223,6 +226,14 @@ section > h2 { margin-bottom: 12px; }
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: radial-gradient(90% 60% at 50% 30%, rgb(255 255 255 / 0.09), transparent), var(--bar);
   overflow: hidden;
+}
+/* Sideways in Safari, its bars showing, the cards would be too small to read. */
+.upright { display: none; }
+@media (max-height: 319px) and (orientation: landscape) {
+  .upright { position: fixed; inset: 0; z-index: 800; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 0 90px; background: var(--felt), var(--cloth); color: #fff; }
+  .upright svg { flex: none; width: 76px; fill: none; stroke: var(--yellow); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .upright strong { display: block; font-size: var(--text-xl); }
+  .stage > .corner-left { z-index: 801; }
 }
 /* Walnut, lit from above, with a brass line where it meets the felt. */
 .rail { position: absolute; padding: 13px 13px 44px; background: radial-gradient(70% 40% at 50% 0, rgb(255 214 160 / 0.34), transparent), linear-gradient(transparent calc(100% - 46px), rgb(0 0 0 / 0.25) calc(100% - 44px), transparent calc(100% - 20px), rgb(0 0 0 / 0.3)), var(--wood); box-shadow: inset 0 1.5px 0 rgb(255 226 184 / 0.5), inset 0 -2px 0 rgb(0 0 0 / 0.45), 0 2px 0 #1c1009, 0 14px 30px rgb(0 0 0 / 0.6); }
@@ -612,6 +623,8 @@ section > h2 { margin-bottom: 12px; }
 .tip span { flex: 1; }
 .tip .icon { flex: none; width: 20px; height: 20px; }
 .tip .icon:last-child { width: 15px; opacity: 0.5; }
+/* (Two lines at most: a third would push the hands' names up over the cards.) */
+@media (max-width: 480px) { .tip { gap: 6px; padding: 4px 9px; font-size: var(--text-s); } .tip .icon:first-child { display: none; } }
 @keyframes appear-up { from { opacity: 0; transform: translateY(8px); } }
 .quick { touch-action: pan-x; display: flex; justify-content: safe center; gap: 7px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; margin-bottom: 4px !important; }
 .quick::-webkit-scrollbar { display: none; }

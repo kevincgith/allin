@@ -37,6 +37,19 @@
   </head>
   <body>
     <div id="launch"><img src="/favicon.svg" alt="All In" /></div>
+    <script>
+      // Safari colours its bars from the first thing it sees, and keeps to it:
+      // opened at a table, the launch screen is in that table's colour.
+      if (location.hash.length > 2) {
+        let bar = "#14201c";
+        try {
+          const [at, was] = JSON.parse(localStorage.getItem("allin.bar")).split(" ");
+          if (at === location.hash && was) bar = was;
+        } catch {}
+        document.getElementById("launch").style.background = bar;
+        document.querySelector('meta[name="theme-color"]').content = bar;
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

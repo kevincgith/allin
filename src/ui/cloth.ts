@@ -1,4 +1,5 @@
 import { useLayoutEffect } from "react";
+import { save } from "../store";
 
 // Each game's own cloth: its tile in the lobby, its table, and the buttons of
 // any panel over it. White reads on all of them.
@@ -26,5 +27,7 @@ export function useCloth(game: string, atTable = false): void {
     const bar = atTable ? room(cloth) : cloth;
     document.documentElement.style.setProperty("--bar", bar);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bar);
+    // (For the launch screen, when the app opens at this same place.)
+    save("bar", `${location.hash} ${bar}`);
   }, [game, atTable]);
 }

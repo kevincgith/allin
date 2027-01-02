@@ -128,6 +128,7 @@ export function GameTable(p: {
           </div>
         </>
       )}
+      <div className="upright"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="24" height="44" rx="5" /><path d="M17 48h6M42 14a24 24 0 0 1 8 32m0-11v11h-11" /></svg><p><strong>{t("turnUpright")}</strong>{t("noRoom")}</p></div>
     </div>
   );
 }
