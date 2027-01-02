@@ -6,6 +6,7 @@ import { settings, wallet } from "../settings";
 import { EMPTY, stats } from "../stats";
 import { CLOTH } from "../ui/cloth";
 import { Icon, OnOff, Choice, Sheet } from "../ui/ui";
+import { Looks } from "../ui/Looks";
 import { TableStyles } from "../ui/TableStyles";
 import { tips } from "../ui/tips";
 
@@ -18,6 +19,7 @@ export function SettingsPanel({ lang, onLang, onClose }: { lang: Lang; onLang: (
   return (
     <Sheet title={t("settings")} onClose={onClose}>
       <Choice label={t("language")} value={lang} options={[["en", "English"], ["zh", "中文"]]} onChange={onLang} />
+      <Looks />
       <TableStyles />
       <Choice label={t("speed")} value={s.speed} options={(["slow", "medium", "fast", "still"] as const).map((v) => [v, t(v)] as const)} onChange={(speed) => settings.set({ speed })} />
       <OnOff label={t("sound")} value={s.sound} onChange={(sound) => settings.set({ sound })} />

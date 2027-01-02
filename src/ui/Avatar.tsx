@@ -109,6 +109,90 @@ const FACES = {
       <Mouth mood={mood}><path d="M43 63.5q8 5 14-1" {...line} stroke="#a3322c" strokeWidth="2.6" /></Mouth>
     </>
   )],
+  // The rest are for you to choose from.
+  // A red beret over long auburn waves.
+  beret: ["#9fd0c0", "#4f9583", (mood) => (
+    <>
+      <path d="M24 40q-10 14-4 26-7 8 0 20l20 4h20l20-4q7-12 0-20 6-12-4-26z" fill="#7a3a1e" />
+      <path d="M12 104q2-26 28-29 10 7 20 0 26 3 28 29z" fill="#2c3550" />
+      <path d="M38 75q12 13 24 0l4 4q-16 17-32 0z" fill="#f7f3e8" />
+      <Head skin="#fbdcc2" shade="#eab694" />
+      <path d="M26 54q-4-30 22-32 28 0 26 32-5-4-7-14-18 2-29-9-2 15-12 23z" fill="#8f4725" />
+      <path d="M22 30q0-20 30-20 28 0 27 14-1 8-14 5-22-3-37 5-6 2-6-4z" fill="#c9202e" /><path d="M52 10q0-5 4-6" fill="none" stroke="#8f1420" strokeWidth="3" strokeLinecap="round" />
+      <path d="M30 22q8-8 22-8" fill="none" stroke="#f08a80" strokeWidth="2.4" strokeLinecap="round" opacity="0.7" />
+      <Eyes mood={mood} lashes />
+      {nose}
+      <g fill="#b9603c" opacity="0.5"><circle cx="35" cy="56" r="1" /><circle cx="38.500" cy="58" r="1" /><circle cx="62" cy="58" r="1" /><circle cx="65.500" cy="56" r="1" /></g>
+      <Mouth mood={mood}><path d="M43 62.500q7 5.500 14 0" {...line} stroke="#b3302f" strokeWidth="2.7" /></Mouth>
+    </>
+  )],
+  // Curls and a big pair of headphones.
+  beats: ["#ffcf5c", "#dd942a", (mood) => (
+    <>
+      <path d="M12 104q2-26 28-29 10 7 20 0 26 3 28 29z" fill="#5a3d8f" />
+      <path d="M36 76q14 14 28 0l3 5q-17 15-34 0z" fill="#432b70" />
+      <path d="M45 88v11M55 88v11" stroke="#f7f3e8" strokeWidth="2.2" strokeLinecap="round" />
+      <Head skin="#9a6238" shade="#774623" />
+      <g fill="#1e1512"><circle cx="31" cy="31" r="8" /><circle cx="39" cy="23" r="9" /><circle cx="50" cy="19" r="9.500" /><circle cx="61" cy="23" r="9" /><circle cx="69" cy="31" r="8" /><path d="M28 40q-3-24 22-25 25 1 22 25-4-5-7-6-15-4-30 0-4 1-7 6z" /></g>
+      <path d="M25 48q-3-38 25-38t25 38" fill="none" stroke="#2b2f3a" strokeWidth="5" /><path d="M31 25q7-11 19-11.500" fill="none" stroke="#8f97ab" strokeWidth="1.600" strokeLinecap="round" />
+      <rect x="18" y="41" width="11" height="19" rx="5.500" fill="#c9202e" /><rect x="71" y="41" width="11" height="19" rx="5.500" fill="#c9202e" />
+      <path d="M36 41.500q5-3 9-.8M55 40.700q5-2.200 9 .8" {...line} strokeWidth="2.400" />
+      <Eyes mood={mood} />
+      {nose}
+      <Mouth mood={mood}><path d="M42 61q8 8 16 0-8 2-16 0z" fill="#fff" stroke={INK} strokeWidth="1.800" strokeLinejoin="round" /></Mouth>
+    </>
+  )],
+  // A teal headscarf with a gold edge.
+  scarf: ["#f3b7a6", "#cf7a66", (mood) => (
+    <>
+      <path d="M12 104q2-24 26-28h24q24 4 26 28z" fill="#3b2f5c" />
+      <path d="M50 11q-31 0-31 36 0 27 12 38 19 9 38 0 12-11 12-38 0-36-31-36z" fill="#16808a" />
+      <path d="M27 76q23 20 46 0 5 12-2 21-21 8-42 0-7-9-2-21z" fill="#1c98a3" />
+      <path d="M33 84q18 10 34 0" fill="none" stroke="#0d5a62" strokeWidth="1.800" strokeLinecap="round" />
+      <path d="M50 22q-22 0-22 25 0 24 22 26 22-2 22-26 0-25-22-25z" fill="#e0ab7c" />
+      <path d="M64 27q8 7 8 20 0 24-22 26 14-7 14-26z" fill="#c1865a" opacity="0.55" />
+      <path d="M27 50q-2-32 23-32t23 32q-3-16-23-17-20 1-23 17z" fill="#16808a" />
+      <path d="M50 33q-23 1-23 17 1 22 23 24 22-2 23-24 0-16-23-17z" fill="none" stroke="#f0c65a" strokeWidth="2" />
+      <path d="M29 22q8-7 19-7" fill="none" stroke="#7fd6db" strokeWidth="2.400" strokeLinecap="round" opacity="0.7" />
+      <Eyes mood={mood} lashes />
+      {nose}
+      <Mouth mood={mood}><path d="M43 62.500q7 5 14 0" {...line} stroke="#8f2a2a" strokeWidth="2.700" /></Mouth>
+    </>
+  )],
+  // An old hand: flat cap, white beard.
+  sage: ["#b9c4d6", "#73819c", (mood) => (
+    <>
+      <path d="M12 104q2-26 28-29 10 7 20 0 26 3 28 29z" fill="#5c4632" />
+      <path d="M38 75l12 12 12-12 4 3-10 22H44L34 78z" fill="#f2ead8" />
+      <Head skin="#f0c4a0" shade="#d79c76" />
+      <path d="M28 44q-3 10 1 20 5 18 21 20 16-2 21-20 4-10 1-20-3 11-8 13-14-5-28 0-5-2-8-13z" fill="#f4f1ea" />
+      <path d="M71 52q0 24-21 32 16-2 21-20z" fill="#cfcabf" opacity="0.7" />
+      <path d="M24 35q0-20 27-21 25 1 26 17l-1 5q-24-8-46 1z" fill="#6b5a46" />
+      <path d="M22 37q24-13 46-5-16 2-38 12-9 1-8-7z" fill="#4f4132" /><path d="M32 22q8-5 18-5" fill="none" stroke="#a39078" strokeWidth="2.400" strokeLinecap="round" />
+      <path d="M35 42.500q5-3.500 10-.8M55 41.700q5-2.700 10 .8" fill="none" stroke="#e9e4d8" strokeWidth="3.400" strokeLinecap="round" />
+      <Eyes mood={mood} />
+      {nose}
+      <Mouth mood={mood}><path d="M44 65q6 4 12 0" {...line} strokeWidth="2.400" /></Mouth>
+      <path d="M50 58.500q-6-3-13 2 7 3 13 .5 6 2.500 13-.5-7-5-13-2z" fill="#fffdf7" />
+    </>
+  )],
+  // Dressed for New Year: a lion dancer's hood.
+  lion: ["#ffe08a", "#e8a92e", (mood) => (
+    <>
+      <path d="M12 104q2-26 28-29 10 7 20 0 26 3 28 29z" fill="#c4232f" /><path d="M50 82v20" stroke="#f0c65a" strokeWidth="2.400" /><circle cx="50" cy="90" r="2.400" fill="#f0c65a" />
+      <circle cx="24" cy="24" r="10" fill="#c4232f" /><circle cx="76" cy="24" r="10" fill="#c4232f" /><circle cx="24" cy="24" r="5" fill="#f7a8a0" /><circle cx="76" cy="24" r="5" fill="#f7a8a0" />
+      <path d="M50 9Q17 9 19 48q1 24 15 32h32q14-8 15-32Q83 9 50 9z" fill="#d92b36" />
+      <path d="M50 27q-24 0-23.500 23Q28 72 50 75q22-3 23.500-25Q74 27 50 27z" fill="#fffaf0" />
+      <Head skin="#fbdcc2" shade="#eab694" />
+      <path d="M28 41q2-13 22-13t22 13q-9-6-22-6t-22 6z" fill="#fffaf0" />
+      <circle cx="39" cy="19" r="5.500" fill="#fff" stroke="#f0c65a" strokeWidth="2" /><circle cx="61" cy="19" r="5.500" fill="#fff" stroke="#f0c65a" strokeWidth="2" /><circle cx="39.500" cy="20" r="2.300" fill={INK} /><circle cx="60.500" cy="20" r="2.300" fill={INK} />
+      <circle cx="50" cy="12" r="4.500" fill="#2fae74" stroke="#f0c65a" strokeWidth="1.500" /><path d="M46 26q4 3.500 8 0" fill="none" stroke="#f0c65a" strokeWidth="2.400" strokeLinecap="round" />
+      <Eyes mood={mood} />
+      {nose}
+      <g fill="#ef8f7d" opacity="0.55"><circle cx="35" cy="57" r="4.200" /><circle cx="65" cy="57" r="4.200" /></g>
+      <Mouth mood={mood}><path d="M43 61q7 7.500 14 0z" fill="#7a1f22" /></Mouth>
+    </>
+  )],
 } satisfies Record<string, [string, string, (mood: Mood) => ReactNode]>;
 export type Face = keyof typeof FACES;
 

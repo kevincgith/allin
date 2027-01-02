@@ -385,6 +385,10 @@ section > h2 { margin-bottom: 12px; }
 .choice + .choice { border-top: 1px solid var(--line); }
 .choice-label { margin-bottom: 7px; font-size: var(--text-m); font-weight: 600; }
 .choice-label small { display: block; }
+.looks { display: flex; justify-content: space-between; gap: 2px; }
+.looks button { flex: 1; display: grid; place-items: center; min-width: 44px; min-height: 52px; padding: 0; background: none; box-shadow: none; }
+.looks .avatar { width: min(46px, 100%); height: auto; aspect-ratio: 1; }
+.looks [aria-pressed="true"] .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--accent); }
 .styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .styles button { display: grid; gap: 6px; justify-items: stretch; min-width: 0; padding: 5px 5px 7px; border-radius: 18px; background: none; box-shadow: none; color: var(--muted); font-size: var(--text-s); font-weight: 600; }
 .styles [aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--accent); }
